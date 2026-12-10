@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Seyed Ismail — Product Designer</title>
-<meta name="description" content="Seyed Ismail, Product Designer in Dubai. A cinematic darkroom portfolio: product design, UI/UX, web and app development, 3D and data.">
+<meta name="description" content="Seyed Ismail, Product Designer in Dubai. A cinematic darkroom portfolio: Travel Sailo, JLL and Citibank case studies.">
 <meta name="theme-color" content="#050303">
 <meta property="og:title" content="Seyed Ismail — Product Designer">
 <meta property="og:description" content="Turning ideas into impactful experiences.">
@@ -17,7 +17,7 @@
 <script defer src="js/main.js"></script>
 </head>
 <body>
-<a class="skip" href="#film">Skip to content</a>
+<a class="skip" href="#work">Skip to projects</a>
 
 <!-- Loader -->
 <div class="loader" role="status" aria-live="polite">
@@ -27,7 +27,7 @@
 
 <!-- Fixed chrome -->
 <header class="chrome">
-  <a class="brand" href="#film" data-brand aria-label="Back to the start"><span class="brand__dot" aria-hidden="true"></span><span data-brand-name>Seyed Ismail</span></a>
+  <a class="brand" href="#top" data-brand aria-label="Back to the start"><span class="brand__dot" aria-hidden="true"></span><span data-brand-name>Seyed Ismail</span></a>
   <div class="chrome__actions" data-page-one-only>
     <button class="pill pill--ghost" type="button" data-sound aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="mute" d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -40,52 +40,60 @@
 <div class="flash" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
-<main id="main">
-  <!-- The film: one sticky theatre, one full-screen video per page, scrubbed by scroll -->
+<main id="top">
   <section class="film" id="film" aria-label="Portfolio">
-    <div class="theatre">
+    <div class="theatre" data-theatre>
       <div class="screens" data-screens></div>
 
-      <!-- Page 1 — safelight -->
-      <section class="page page--light" data-page="light" aria-labelledby="hero-name">
-        <div class="hero">
-          <h1 class="hero__name" id="hero-name"><span class="line"><span data-first></span> <em data-last></em></span></h1>
-          <p class="hero__role line" data-role></p>
-          <span class="hero__rule line" aria-hidden="true"></span>
-          <p class="hero__tagline line" data-tagline></p>
-          <ul class="hero__caps line" data-caps aria-label="Capabilities"></ul>
-        </div>
-        <p class="hint" aria-hidden="true"><span>Scroll to develop</span><i></i></p>
+      <!-- Screen 01 — safelight hero -->
+      <section class="hero" data-hero aria-labelledby="hero-name">
+        <h1 class="hero__name" id="hero-name"><span class="line"><span data-first></span> <em data-last></em></span></h1>
+        <p class="hero__role line" data-role></p>
+        <span class="hero__rule line" aria-hidden="true"></span>
+        <p class="hero__tagline line" data-tagline></p>
+        <ul class="hero__caps line" data-caps aria-label="Capabilities"></ul>
       </section>
+      <p class="hint" data-hint aria-hidden="true"><span>Scroll</span><i></i></p>
 
-      <!-- Page 2 — developing -->
-      <section class="page page--develop" data-page="develop" aria-labelledby="develop-title">
-        <div class="develop">
-          <p class="eyebrow">In the tray</p>
-          <h2 class="develop__lines" id="develop-title" data-develop-lines></h2>
+      <!-- Screen 02 — the developing room: clickable prints -->
+      <section class="work" id="work" data-work aria-labelledby="work-title">
+        <div class="work__intro">
+          <p class="eyebrow" data-work-eyebrow></p>
+          <h2 class="work__lines" id="work-title" data-work-lines></h2>
+          <p class="work__hint" data-work-hint></p>
         </div>
-        <article class="feature" data-feature>
-          <a class="feature__media" data-feature-link><img data-feature-img alt="" width="2000" height="1000" decoding="async"></a>
-          <div class="feature__body">
-            <p class="eyebrow eyebrow--accent" data-feature-eyebrow></p>
-            <h3 class="feature__title" data-feature-title></h3>
-            <p class="feature__cat" data-feature-cat></p>
-            <p class="feature__summary" data-feature-summary></p>
-            <ul class="feature__tags" data-feature-tags></ul>
-            <a class="pill pill--solid feature__cta" data-feature-link><span data-feature-cta></span> <span aria-hidden="true">→</span></a>
-          </div>
-        </article>
+        <div class="stage" data-stage>
+          <svg class="prints" data-prints viewBox="0 0 1280 720" preserveAspectRatio="none" role="group" aria-label="Project prints"></svg>
+          <div class="tags" data-tags aria-hidden="true"></div>
+        </div>
+        <nav class="sheet" aria-label="Projects" data-sheet></nav>
       </section>
-
-      <p class="counter" aria-hidden="true"><b data-counter>01</b> / <span data-total>02</span></p>
     </div>
   </section>
 
   <footer class="foot">
-    <p>More prints are developing — projects, about, skills and contact are next.</p>
+    <p>Pages for about, skills and contact are developing next.</p>
     <p><a data-mail href="#"></a></p>
   </footer>
 </main>
+
+<!-- The lightbox: a print lifted out of the tray -->
+<div class="lb" data-lb hidden>
+  <div class="lb__veil" data-lb-close-area></div>
+  <div class="lb__print" role="dialog" aria-modal="true" aria-labelledby="lb-title" data-lb-print tabindex="-1">
+    <div class="lb__bar">
+      <p class="lb__count" data-lb-count></p>
+      <div class="lb__nav">
+        <button class="lb__btn" type="button" data-lb-prev aria-label="Previous project">←</button>
+        <button class="lb__btn" type="button" data-lb-next aria-label="Next project">→</button>
+        <button class="lb__close" type="button" data-lb-close><span>Back to the darkroom</span> <b aria-hidden="true">×</b></button>
+      </div>
+    </div>
+    <div class="lb__scroll" data-lb-scroll>
+      <article class="lb__content" data-lb-content></article>
+    </div>
+  </div>
+</div>
 
 <noscript><p class="noscript">This portfolio needs JavaScript for its scroll-controlled film. Email <a href="mailto:sismail77@gmail.com">sismail77@gmail.com</a>.</p></noscript>
 </body>

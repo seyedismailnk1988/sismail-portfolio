@@ -1,5 +1,5 @@
 /* =========================================================================
-   SITE CONFIG — every personal detail, text and asset path lives here.
+   SITE CONFIG — every personal detail, text, asset path and project lives here.
    Edit this file only; index.html and main.js read from it.
    ========================================================================= */
 window.SITE = {
@@ -22,52 +22,170 @@ window.SITE = {
   },
   letsTalk: "mailto:sismail77@gmail.com?subject=Let%E2%80%99s%20talk",
 
-  /* Pages — one full-screen video each. Scroll length is in viewport heights.
-     focus = object-position used to keep the subject in frame (desktop / mobile).
-     Drop in your Google Flow videos with the same file names to replace the interim ones. */
-  pages: [
-    {
-      id: "light",
-      video: "assets/video/01-light.mp4",
-      poster: "assets/video/01-light.jpg",
-      length: 3,
-      focus: { desktop: "30% 50%", mobile: "27% 50%" },
-      // Moments (0–1 through the video) when the safelight switches — used for the click sound.
-      lampSwitches: [0.19, 0.40, 0.44, 0.47, 0.51, 0.58]
-    },
-    {
-      // Seamless hand-off: you lower your hand from the lamp, walk to the tray and lift the print.
-      // Generated in Google Flow (Veo 3.1, first frame = page 1, last frame = page 2). No flash, no text.
-      id: "walk",
-      video: "assets/video/01b-walk.mp4",
-      poster: "assets/video/01b-walk.jpg",
-      length: 2.5,
-      seamless: true,
-      counted: false,
-      focus: { desktop: "50% 50%", mobile: "36% 50%" }
-    },
-    {
-      id: "develop",
-      video: "assets/video/02-develop.mp4",
-      poster: "assets/video/02-develop.jpg",
-      length: 4,
-      focus: { desktop: "50% 50%", mobile: "50% 60%" }
-    }
-  ],
+  /* ---------------------------------------------------------------------
+     THE FILM
+     intro: plays by itself as soon as the page loads (the safelight flicker).
+     walk:  scrubbed by scroll — you walk from the lamp to the tray and lift the print.
+            Its last frame is the interactive Screen 02.
+     hang:  Screen 03 — scrubbed by scroll after Screen 02: the print is clipped to the line.
+     scroll: how far (in screen heights) the visitor scrolls to complete the walk.
+     heroFadeSeconds: how long the hero text takes to fade once scrolling starts.
+     focus: object-position that keeps the subject in frame (desktop / mobile).
+     --------------------------------------------------------------------- */
+  film: {
+    intro: { video: "assets/video/01-light.mp4", poster: "assets/video/01-light.jpg", focus: { desktop: "30% 50%", mobile: "27% 50%" },
+             lampSwitches: [0.19, 0.40, 0.44, 0.47, 0.51, 0.58] },
+    walk:  { video: "assets/video/01b-walk.mp4", poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
+             frame: { width: 1280, height: 720 } },
+    hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
+    scroll: 1.4,       // walk to the tray (screen heights)
+    workHold: 0.6,     // Screen 02 rests here so the prints can be clicked
+    hangScroll: 1.6,   // Screen 03: hanging the print on the line
+    heroFadeSeconds: 2.5
+  },
 
-  /* Page 2 */
+  /* Screen 02 */
   develop: {
+    eyebrow: "Selected work",
     lines: ["Every project starts as a blank sheet.", "Then I develop it, layer by layer."],
-    featured: {
-      eyebrow: "Featured project",
+    hint: "Click a print to open the project"
+  },
+
+  /* ---------------------------------------------------------------------
+     PROJECTS — each one opens in the darkroom lightbox.
+     prints: clickable shapes in the final walk frame (pixel points on the
+     1280 × 720 frame). Move the points if you replace the video.
+     --------------------------------------------------------------------- */
+  projects: [
+    {
+      id: "travel-sailo",
       title: "Travel Sailo",
+      subtitle: "End-to-End Product Design, UX Research & Growth Optimisation",
       category: "Mobility & Transportation Platform",
-      summary: "End-to-end passenger and business booking experiences for a premium ride-hailing platform in Dubai.",
-      highlights: ["Booking journey", "Payments & BNPL — Tabby, Tamara", "Wallet & Shukran Points", "Airport & hotel transfers"],
-      image: "assets/projects/travel-sailo/cover.webp",
-      imageAlt: "Travel Sailo passenger app: home, ride options and payment method screens",
-      link: "https://seyed-ismail-portfolio.vercel.app/projects/travel-sailo.html",
-      linkLabel: "Open case study"
+      meta: [["Role", "Senior UI/UX Designer"], ["Period", "Aug 2025 – Aug 2026"], ["Platforms", "iOS · Android · Web"], ["Location", "Dubai, UAE"]],
+      prints: [
+        [[770,108],[895,128],[870,296],[745,282]],
+        [[392,381],[577,414],[548,640],[336,606]]
+      ],
+      cover: { src: "assets/projects/travel-sailo/hero.webp", alt: "Travel Sailo passenger app: home, destination search, ride options, payment method and driver search" },
+      overview: "Travel Sailo is a premium ride-hailing platform in Dubai for passengers and business customers. I led UX/UI across web and mobile for the complete customer journey — from the first search to payment, confirmation, wallet and loyalty — and the driver-side onboarding behind it.",
+      process: [
+        ["Research", "One-to-one driver interviews on onboarding, vehicle approval and RTA document verification; moderated usability tests on core booking tasks."],
+        ["Define", "Usability issues ranked by severity and impact on the booking journey, so fixes went where drop-offs happened."],
+        ["Design", "End-to-end flows for search, ride selection, cart, guest details, payment, confirmation, hotel concierge and airport transfers."],
+        ["Validate", "Design iterations measured through A/B tests in Amplitude to reduce friction and booking drop-offs."]
+      ],
+      features: [
+        "Passenger and business booking journeys across web and mobile",
+        "Ride and vehicle selection with fare ranges and discounts",
+        "Card payments and Buy Now, Pay Later with Tabby and Tamara",
+        "Travel Sailo Wallet and Shukran Points loyalty",
+        "Hotel concierge and airport transfer booking",
+        "Promotions: first-ride, loyalty and warranty-based offers",
+        "Driver onboarding and RTA document verification"
+      ],
+      solutions: [
+        ["Getting to the airport took too many steps.", "Destination search pairs pickup and drop-off with Recents, Saved and Airports tabs — DXB terminals, DWC and SHJ are one tap away."],
+        ["Price uncertainty when choosing a ride.", "Every ride class shows arrival time, seats and a fare range, with the original price struck through when a discount applies."],
+        ["Payment choice felt confusing.", "The payment sheet separates Pay in App (card, Apple Pay, Wallet with balance) from Pay to Driver (cash or card machine), with promo and referral codes in one place."],
+        ["Uncertainty after tapping Ride Now.", "A status sheet keeps pickup and drop-off pinned on the map and shows driver search as a progress bar with time remaining and a clear Cancel."]
+      ],
+      outcomes: {
+        note: "Design iterations were validated through A/B tests in Amplitude, focused on reducing friction and booking drop-offs and improving conversion.",
+        metrics: []
+      },
+      gallery: [
+        { src: "assets/projects/travel-sailo/journey-02-home.webp", caption: "Home — ‘Where to?’ and offers" },
+        { src: "assets/projects/travel-sailo/journey-04-airports.webp", caption: "One-tap airport selection" },
+        { src: "assets/projects/travel-sailo/journey-05-ride-selection.webp", caption: "Ride options and fares" },
+        { src: "assets/projects/travel-sailo/journey-06-promo-applied.webp", caption: "Discount applied" },
+        { src: "assets/projects/travel-sailo/journey-07-payment-method.webp", caption: "Payment method and wallet" },
+        { src: "assets/projects/travel-sailo/journey-09-rides-list.webp", caption: "Route, payment and coupon review" },
+        { src: "assets/projects/travel-sailo/journey-08-finding-driver.webp", caption: "Driver search status" },
+        { src: "assets/projects/travel-sailo/journey-03-where-to.webp", caption: "Pickup and destination" }
+      ],
+      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/travel-sailo.html" }
+    },
+    {
+      id: "jll",
+      title: "JLL",
+      subtitle: "Real Estate Platform — Research-led Property Discovery",
+      category: "Real Estate & Property Experience",
+      meta: [["Role", "Lead Product Designer"], ["Company", "Jamoons Digital"], ["Period", "May 2023 – Jul 2025"], ["Platforms", "Web · Mobile"]],
+      prints: [
+        [[915,103],[1058,98],[1061,296],[912,306]],
+        [[577,414],[755,440],[736,640],[548,640]]
+      ],
+      cover: { src: "assets/projects/jll/cover.svg", alt: "JLL property platform — screenshot placeholder" },
+      overview: "As Lead Product Designer at Jamoons Digital, I led research-driven design for the JLL real estate platform on web and mobile. Research with more than 100 users reshaped how people search for and discover property.",
+      process: [
+        ["Research", "Quantitative and qualitative research and usability testing with 100+ users."],
+        ["Define", "Navigation and discovery problems translated into clear priorities for search and filtering."],
+        ["Design", "30+ high-fidelity prototypes, user journeys and motion-enhanced interfaces."],
+        ["Collaborate", "Cross-functional work with developers, product managers, marketing and stakeholders to streamline handoff."]
+      ],
+      features: [
+        "Advanced property search",
+        "Smart search filters",
+        "Personalised recommendations and user journeys",
+        "Premium listing visibility",
+        "Motion-enhanced, cross-platform interfaces"
+      ],
+      solutions: [
+        ["People struggled to find relevant properties.", "Search and discovery redesigned with smart filters and advanced search to simplify navigation."],
+        ["Relevant listings were hard to notice.", "Journeys personalised through recommendations and premium listing visibility."],
+        ["Slow iteration between design and build.", "A streamlined handoff that reduced iteration cycles and improved implementation efficiency."]
+      ],
+      outcomes: {
+        note: "Platform outcomes over the period of the redesign.",
+        metrics: [["+30%", "Platform revenue"], ["−15%", "Bounce rate"], ["100+", "Users in research & testing"], ["30+", "High-fidelity prototypes"]]
+      },
+      gallery: [
+        { src: "assets/projects/jll/screen-1.svg", caption: "Placeholder — add search screen" },
+        { src: "assets/projects/jll/screen-2.svg", caption: "Placeholder — add results screen" },
+        { src: "assets/projects/jll/screen-3.svg", caption: "Placeholder — add property detail" }
+      ],
+      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/jll.html" }
+    },
+    {
+      id: "citibank",
+      title: "Citibank",
+      subtitle: "Digital Banking Experiences Across Five Markets",
+      category: "Financial Services & Digital Banking",
+      meta: [["Role", "Designer · via Rage Communications"], ["Period", "2013 – 2020"], ["Markets", "PH · MY · TH · SG · AU"], ["Scope", "Web, email, cards"]],
+      prints: [
+        [[1086,95],[1245,66],[1270,286],[1105,306]],
+        [[755,440],[916,450],[918,636],[736,640]]
+      ],
+      cover: { src: "assets/projects/citibank/cover.svg", alt: "Citibank — screenshot placeholder" },
+      overview: "Through Rage Communications, I designed digital assets for Citibank’s online presence and regional campaigns in the Philippines, Malaysia, Thailand, Singapore and Australia — working with developers, copywriters and creative directors.",
+      process: [
+        ["Collaborate", "Worked with developers, copywriters and creative directors across regional teams."],
+        ["Design", "Responsive interfaces, forms, dashboards and email templates within Citi’s brand system."],
+        ["Localise", "Layouts adapted for Filipino, Thai and Malay."],
+        ["Refine", "Multiple revision rounds with Citibank’s global marketing teams."]
+      ],
+      features: [
+        "Online mortgage-broker accreditation form (Citibank Australia)",
+        "Application status dashboard with follow-up notifications",
+        "Salesforce email automation through each accreditation stage",
+        "Multi-language layouts for regional markets",
+        "Credit and debit card designs, including Mastercard promotions",
+        "Citi World Privileges website with location-based offers",
+        "Responsive EDMs and campaign assets"
+      ],
+      solutions: [
+        ["Applicants didn’t know where their accreditation stood.", "A status dashboard with notifications for any follow-up action, plus a clear confirmation page."],
+        ["Long, multi-stage approvals.", "Automated emails at every stage — from ‘Take your first step’ to ‘You’re now accredited’ — including a respectful message when unsuccessful."],
+        ["One brand, many languages.", "Layouts adapted for text length and script while keeping a consistent Citi visual system."]
+      ],
+      outcomes: { note: "", metrics: [] },
+      gallery: [
+        { src: "assets/projects/citibank/screen-1.svg", caption: "Placeholder — add accreditation form" },
+        { src: "assets/projects/citibank/screen-2.svg", caption: "Placeholder — add status dashboard" },
+        { src: "assets/projects/citibank/screen-3.svg", caption: "Placeholder — add email journey" }
+      ],
+      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/citibank.html" }
     }
-  }
+  ]
 };
