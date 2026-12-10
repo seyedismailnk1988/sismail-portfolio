@@ -24,10 +24,10 @@ window.SITE = {
 
   /* ---------------------------------------------------------------------
      THE FILM
-     intro: plays by itself as soon as the page loads (the safelight flicker).
-     walk:  scrubbed by scroll — you walk from the lamp to the tray and lift the print.
-            Its last frame is the interactive Screen 02.
-     hang:  Screen 03 — scrubbed by scroll after Screen 02: the print is clipped to the line.
+     intro: Screen 01 — plays by itself on load; the safelight then flickers every few seconds.
+     walk:  Screen 02 — scrubbed by scroll: you walk to the tray and develop the print.
+     hang:  Screen 03 — scrubbed by scroll: the print is clipped to the line.
+            Its last frame is the interactive darkroom where each print opens a project.
      scroll: how far (in screen heights) the visitor scrolls to complete the walk.
      heroFadeSeconds: how long the hero text takes to fade once scrolling starts.
      focus: object-position that keeps the subject in frame (desktop / mobile).
@@ -35,12 +35,13 @@ window.SITE = {
   film: {
     intro: { video: "assets/video/01-light.mp4", poster: "assets/video/01-light.jpg", focus: { desktop: "30% 50%", mobile: "27% 50%" },
              lampSwitches: [0.19, 0.40, 0.44, 0.47, 0.51, 0.58] },
-    walk:  { video: "assets/video/01b-walk.mp4", poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
+    walk:  { video: "assets/video/01b-walk.mp4", poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
+    hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
              frame: { width: 1280, height: 720 } },
-    hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
-    scroll: 1.4,       // walk to the tray (screen heights)
-    workHold: 0.6,     // Screen 02 rests here so the prints can be clicked
-    hangScroll: 1.6,   // Screen 03: hanging the print on the line
+    flickerEvery: 3,   // seconds between safelight flickers on Screen 01
+    scroll: 1.4,       // Screen 02: walk to the tray and develop the print (screen heights)
+    hangScroll: 1.6,   // Screen 03: hang the print on the line (screen heights)
+    endHold: 0.5,      // Screen 03 rests here so the prints can be clicked
     heroFadeSeconds: 2.5
   },
 
@@ -53,7 +54,7 @@ window.SITE = {
 
   /* ---------------------------------------------------------------------
      PROJECTS — each one opens in the darkroom lightbox.
-     prints: clickable shapes in the final walk frame (pixel points on the
+     prints: clickable shapes in the final frame of the hang clip (pixel points on the
      1280 × 720 frame). Move the points if you replace the video.
      --------------------------------------------------------------------- */
   projects: [
@@ -64,8 +65,7 @@ window.SITE = {
       category: "Mobility & Transportation Platform",
       meta: [["Role", "Senior UI/UX Designer"], ["Period", "Aug 2025 – Aug 2026"], ["Platforms", "iOS · Android · Web"], ["Location", "Dubai, UAE"]],
       prints: [
-        [[770,108],[895,128],[870,296],[745,282]],
-        [[392,381],[577,414],[548,640],[336,606]]
+        [[405,215],[572,218],[566,440],[400,432]]
       ],
       cover: { src: "assets/projects/travel-sailo/hero.webp", alt: "Travel Sailo passenger app: home, destination search, ride options, payment method and driver search" },
       overview: "Travel Sailo is a premium ride-hailing platform in Dubai for passengers and business customers. I led UX/UI across web and mobile for the complete customer journey — from the first search to payment, confirmation, wallet and loyalty — and the driver-side onboarding behind it.",
@@ -113,8 +113,8 @@ window.SITE = {
       category: "Real Estate & Property Experience",
       meta: [["Role", "Lead Product Designer"], ["Company", "Jamoons Digital"], ["Period", "May 2023 – Jul 2025"], ["Platforms", "Web · Mobile"]],
       prints: [
-        [[915,103],[1058,98],[1061,296],[912,306]],
-        [[577,414],[755,440],[736,640],[548,640]]
+        [[572,218],[752,215],[750,450],[566,440]],
+        [[955,122],[1062,108],[1066,302],[955,310]]
       ],
       cover: { src: "assets/projects/jll/cover.svg", alt: "JLL property platform — screenshot placeholder" },
       overview: "As Lead Product Designer at Jamoons Digital, I led research-driven design for the JLL real estate platform on web and mobile. Research with more than 100 users reshaped how people search for and discover property.",
@@ -154,8 +154,8 @@ window.SITE = {
       category: "Financial Services & Digital Banking",
       meta: [["Role", "Designer · via Rage Communications"], ["Period", "2013 – 2020"], ["Markets", "PH · MY · TH · SG · AU"], ["Scope", "Web, email, cards"]],
       prints: [
-        [[1086,95],[1245,66],[1270,286],[1105,306]],
-        [[755,440],[916,450],[918,636],[736,640]]
+        [[752,215],[950,210],[945,470],[750,450]],
+        [[1088,95],[1245,68],[1275,285],[1108,315]]
       ],
       cover: { src: "assets/projects/citibank/cover.svg", alt: "Citibank — screenshot placeholder" },
       overview: "Through Rage Communications, I designed digital assets for Citibank’s online presence and regional campaigns in the Philippines, Malaysia, Thailand, Singapore and Australia — working with developers, copywriters and creative directors.",

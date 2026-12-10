@@ -1,8 +1,10 @@
 /* =========================================================================
    Darkroom portfolio — film + developing room
-   Screen 01: safelight flickers on load (plays by itself); hero fades once you scroll.
-   Screen 02: the walk is scrubbed by scroll; its last frame becomes an interactive
-              darkroom where every print opens its own case study in a lightbox.
+   Screen 01: the safelight switches on by itself and flickers every few seconds;
+              the hero fades once you scroll.
+   Screen 02: (scrubbed) you walk to the tray and develop the print — heading only.
+   Screen 03: (scrubbed) the print is hung on the line; its last frame becomes an
+              interactive darkroom where every print opens its own case study.
    All text comes from js/config.js.
    ========================================================================= */
 (function () {
@@ -151,8 +153,9 @@
   var switches = (S.film.intro.lampSwitches || []).slice(), nextSwitch = 0;
   function playIntro() {
     var v = intro.video;
-    if (reduced || !intro.ready) { if (intro.ready) { v.currentTime = Math.max(0, v.duration - 0.05); } return; }
+    if (reduced || !intro.ready) { if (intro.ready) { v.currentTime = Math.max(0, v.duration - 0.05); } startFlicker(); return; }
     v.currentTime = 0;
+    v.addEventListener("ended", startFlicker, { once: true });
     var p = v.play(); if (p && p.catch) p.catch(function () { v.currentTime = Math.max(0, (v.duration || 5) - 0.05); });
     function watch() {
       if (v.paused || v.ended) return;
@@ -162,17 +165,28 @@
     }
     requestAnimationFrame(watch);
   }
+  // After the light is on, the safelight flickers every few seconds while you are on Screen 01.
+  var flickerTimer = 0;
+  function flicker() {
+    if (scene !== "intro" || lbOpen || reduced || document.hidden) return;
+    intro.el.classList.remove("is-flicker"); void intro.el.offsetWidth; intro.el.classList.add("is-flicker");
+    sfx("click"); setTimeout(function () { sfx("click"); }, 180);
+  }
+  function startFlicker() {
+    clearInterval(flickerTimer);
+    flickerTimer = setInterval(flicker, (S.film.flickerEvery || 3) * 1000);
+  }
 
   /* ---------- 6. Layout + scroll ---------- */
-  var film = $("#film"), theatre = $("[data-theatre]"), workEl = $("[data-work]"), hint = $("[data-hint]");
+  var film = $("#film"), theatre = $("[data-theatre]"), workEl = $("[data-work]"), devEl = $("[data-develop]"), hint = $("[data-hint]");
   var vh = 0, walkLen = 0, holdLen = 0, hangStart = 0, hangLen = 0;
   function layout() {
     vh = theatre.clientHeight || window.innerHeight;
     walkLen = Math.round((S.film.scroll || 1.4) * vh);
-    holdLen = Math.round((S.film.workHold || 0.6) * vh);
-    hangStart = walkLen + holdLen;
+    hangStart = walkLen;
     hangLen = Math.round((S.film.hangScroll || 1.6) * vh);
-    film.style.height = (hangStart + hangLen + vh) + "px";
+    holdLen = Math.round((S.film.endHold || 0.5) * vh);
+    film.style.height = (hangStart + hangLen + holdLen + vh) + "px";
     applyFocus(); placeStage();
   }
 
@@ -199,9 +213,12 @@
     hero.classList.toggle("is-leaving", moved);
     hint.classList.toggle("is-gone", moved);
     doc.classList.toggle("on-first", y < vh * 0.2);
-    var p = walkP();
-    walk.el.style.setProperty("--scrim", clamp((p - 0.75) / 0.25, 0, 1).toFixed(3));
-    setWork(p >= 0.97 && y <= hangStart + 2);
+    var p = walkP(), hp = hangP();
+    // Screen 02: only the heading, while the print is being developed
+    var devOn = p > 0.12 && hp < 0.04;
+    devEl.classList.toggle("is-on", devOn); devEl.setAttribute("aria-hidden", String(!devOn));
+    walk.el.style.setProperty("--scrim", clamp(p / 0.25, 0, 1).toFixed(3));
+
     // Gentle snap: once you start walking, the film finishes the move for you.
     clearTimeout(idleT);
     if (!snapping) idleT = setTimeout(snap, 160);
@@ -210,7 +227,7 @@
     if (lbOpen) return;
     var y = filmY(), p, a, b;
     if (y < walkLen) { p = walkP(); a = 0; b = walkLen; }
-    else if (y > hangStart && y < hangStart + hangLen) { p = hangP(); a = hangStart; b = hangStart + hangLen; }
+    else if (y < hangStart + hangLen) { p = hangP(); a = hangStart; b = hangStart + hangLen; }
     else return;
     if (p <= 0.02 || p >= 0.995) return;
     if (dir > 0 && p < 0.06) return;          // tiny nudge: let them read first
@@ -219,7 +236,7 @@
     window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
     setTimeout(function () { snapping = false; }, 1200);
   }
-  function goToWork(instant) { window.scrollTo({ top: film.offsetTop + walkLen, behavior: instant || reduced ? "auto" : "smooth" }); }
+  function goToWork(instant) { window.scrollTo({ top: film.offsetTop + hangStart + hangLen, behavior: instant || reduced ? "auto" : "smooth" }); }
 
   function setWork(on) {
     if (on === workOn) return; workOn = on;
@@ -238,13 +255,16 @@
   }
   function frame() {
     scrub(walk, walkP()); scrub(hang, hangP());
+    // Screen 03: prints become clickable only once the film shows them hanging
+    var hd = hang.video.duration;
+    setWork(scene === "hang" && hang.ready && hd > 0 && hang.cur != null && hang.cur >= (hd - 0.04) * 0.97 && hangP() >= 0.97);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   /* ---------- 7. Screen 02: clickable prints ---------- */
   var stage = $("[data-stage]"), svg = $("[data-prints]"), tagsEl = $("[data-tags]"), sheet = $("[data-sheet]");
-  var FW = S.film.walk.frame.width, FH = S.film.walk.frame.height, NS = "http://www.w3.org/2000/svg";
+  var FW = S.film.hang.frame.width, FH = S.film.hang.frame.height, NS = "http://www.w3.org/2000/svg";
   function indexOf(id) { for (var i = 0; i < S.projects.length; i++) if (S.projects[i].id === id) return i; return -1; }
   function centroid(poly) { var x = 0, y = 0; poly.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / poly.length, y / poly.length]; }
 
@@ -291,7 +311,7 @@
   function placeStage() {
     var W = theatre.clientWidth, H = theatre.clientHeight;
     var sc = Math.max(W / FW, H / FH), dw = FW * sc, dh = FH * sc;
-    var f = S.film.walk.focus[mobileMQ.matches ? "mobile" : "desktop"].split(" ");
+    var f = S.film.hang.focus[mobileMQ.matches ? "mobile" : "desktop"].split(" ");
     var fx = parseFloat(f[0]) / 100, fy = parseFloat(f[1]) / 100;
     stage.style.left = ((W - dw) * fx) + "px"; stage.style.top = ((H - dh) * fy) + "px";
     stage.style.width = dw + "px"; stage.style.height = dh + "px";
