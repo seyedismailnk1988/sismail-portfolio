@@ -36,6 +36,17 @@ window.SITE = {
       lampSwitches: [0.19, 0.40, 0.44, 0.47, 0.51, 0.58]
     },
     {
+      // Seamless hand-off: you lower your hand from the lamp, walk to the tray and lift the print.
+      // Generated in Google Flow (Veo 3.1, first frame = page 1, last frame = page 2). No flash, no text.
+      id: "walk",
+      video: "assets/video/01b-walk.mp4",
+      poster: "assets/video/01b-walk.jpg",
+      length: 2.5,
+      seamless: true,
+      counted: false,
+      focus: { desktop: "50% 50%", mobile: "36% 50%" }
+    },
+    {
       id: "develop",
       video: "assets/video/02-develop.mp4",
       poster: "assets/video/02-develop.jpg",

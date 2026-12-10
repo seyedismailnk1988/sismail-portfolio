@@ -60,7 +60,8 @@
     return { cfg: p, el: wrap, video: wrap.querySelector("video"), poster: wrap.querySelector("img"),
       overlay: $('[data-page="' + p.id + '"]'), ready: false, duration: 0, shown: -1, target: 0, index: i };
   });
-  $("[data-total]").textContent = String(pages.length).padStart(2, "0");
+  $("[data-total]").textContent = String(S.pages.filter(function (p) { return p.counted !== false; }).length).padStart(2, "0");
+  var DEV = S.pages.map(function (p) { return p.id; }).indexOf("develop");
 
   function applyFocus() {
     pages.forEach(function (pg) {
@@ -178,12 +179,17 @@
     var prev = active; active = i;
     pages.forEach(function (pg, k) {
       pg.el.classList.toggle("is-active", k === i);
-      pg.overlay.classList.toggle("is-active", k === i);
-      pg.overlay.setAttribute("aria-hidden", String(k !== i));
+      if (pg.overlay) {
+        pg.overlay.classList.toggle("is-active", k === i);
+        pg.overlay.setAttribute("aria-hidden", String(k !== i));
+      }
     });
     doc.classList.toggle("on-first", i === 0);
-    counterEl.textContent = String(i + 1).padStart(2, "0");
-    if (prev !== -1 && !quiet) {
+    // Seamless segments (e.g. the walk from lamp to tray) are part of a page, not a page of their own.
+    var shown = 0; for (var c = 0; c <= i; c++) if (S.pages[c].counted !== false) shown++;
+    counterEl.textContent = String(Math.max(shown, 1)).padStart(2, "0");
+    var seamless = prev !== -1 && (S.pages[prev].seamless || S.pages[i].seamless);
+    if (prev !== -1 && !quiet && !seamless) {
       if (!reduced) { flashEl.classList.remove("is-on"); void flashEl.offsetWidth; flashEl.classList.add("is-on"); }
       sfx("shutter");
     }
@@ -216,9 +222,9 @@
       (S.pages[0].lampSwitches || []).forEach(function (m) { if ((lastLampP < m && p >= m) || (lastLampP > m && p <= m)) sfx("click"); });
       lastLampP = p;
     }
-    if (i === 1 || pages.length > 1) {
+    if (DEV > -1) {
       var dev = $(".develop"), lines = $$(".dline"), feat = $("[data-feature]");
-      var q = i === 1 ? p : (i > 1 ? 1 : -1);
+      var q = i === DEV ? p : (i > DEV ? 1 : -1);
       dev.style.setProperty("--l0", q > 0.03 ? 1 : 0);
       lines.forEach(function (l, n) { l.classList.toggle("is-in", q > 0.08 + n * 0.17); });
       feat.classList.toggle("is-in", q > 0.55);
