@@ -42,7 +42,16 @@ window.SITE = {
     scroll: 1.4,       // Screen 02: walk to the tray and develop the print (screen heights)
     hangScroll: 1.6,   // Screen 03: hang the print on the line (screen heights)
     endHold: 0.5,      // Screen 03 rests here so the prints can be clicked
-    heroFadeSeconds: 2.5
+    heroFadeSeconds: 1.4,
+    /* Pacing (milliseconds). Each move waits `delay`, then plays over `duration`. */
+    timing: {
+      toDevelop:     { delay: 1500, duration: 5200 },  // hero fades fully first, then the walk
+      toHang:        { delay: 1300, duration: 5600 },  // Screen 02 text fades, pause, then hanging
+      backToDevelop: { delay: 600,  duration: 3600 },
+      backToHero:    { delay: 300,  duration: 3600 },
+      devAt: 0.62,          // Screen 02 heading appears this far into the walk
+      revealPause: 1100     // pause after the print is hung before the prints become clickable
+    }
   },
 
   /* Screen 02 */

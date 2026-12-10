@@ -214,29 +214,56 @@
     hint.classList.toggle("is-gone", moved);
     doc.classList.toggle("on-first", y < vh * 0.2);
     var p = walkP(), hp = hangP();
-    // Screen 02: only the heading, while the print is being developed
-    var devOn = p > 0.12 && hp < 0.04;
+    // Screen 02: only the heading — revealed late in the walk, long after the hero has gone
+    var devOn = p > (T.devAt || 0.6) && y <= hangStart + 6;
     devEl.classList.toggle("is-on", devOn); devEl.setAttribute("aria-hidden", String(!devOn));
-    walk.el.style.setProperty("--scrim", clamp(p / 0.25, 0, 1).toFixed(3));
+    walk.el.style.setProperty("--scrim", clamp((p - 0.3) / 0.4, 0, 1).toFixed(3));
+    if (!tween && !lbOpen) maybeTravel(y);
+  }
 
-    // Gentle snap: once you start walking, the film finishes the move for you.
-    clearTimeout(idleT);
-    if (!snapping) idleT = setTimeout(snap, 160);
+  /* Cinematic travel: each screen is a resting point. A scroll away from it plays the
+     next move at a fixed, slow pace (with pauses), instead of following the wheel. */
+  var T = S.film.timing || {};
+  var tween = null, rest = 0;
+  function rests() { return [0, walkLen, hangStart + hangLen]; }
+  function maybeTravel(y) {
+    var r = rests(), from = r[rest];
+    if (Math.abs(y - from) < 8) return;
+    var to = y > from ? Math.min(rest + 1, r.length - 1) : Math.max(rest - 1, 0);
+    if (y > r[r.length - 1] + 8) { rest = r.length - 1; return; }   // free scroll below the film (footer)
+    if (to === rest) return;
+    var fwd = to > rest, step = fwd ? rest : to;                // 0 = Screen 01→02, 1 = Screen 02→03
+    var t = fwd ? (step === 0 ? T.toDevelop : T.toHang) : (step === 0 ? T.backToHero : T.backToDevelop);
+    travel(to, t || { delay: 0, duration: 2500 });
   }
-  function snap() {
-    if (lbOpen) return;
-    var y = filmY(), p, a, b;
-    if (y < walkLen) { p = walkP(); a = 0; b = walkLen; }
-    else if (y < hangStart + hangLen) { p = hangP(); a = hangStart; b = hangStart + hangLen; }
-    else return;
-    if (p <= 0.02 || p >= 0.995) return;
-    if (dir > 0 && p < 0.06) return;          // tiny nudge: let them read first
-    var target = film.offsetTop + (dir > 0 ? b : a);
-    snapping = true;
-    window.scrollTo({ top: target, behavior: reduced ? "auto" : "smooth" });
-    setTimeout(function () { snapping = false; }, 1200);
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function travel(toRest, t) {
+    var y0 = window.scrollY, y1 = film.offsetTop + rests()[toRest];
+    if (reduced) { rest = toRest; window.scrollTo(0, y1); return; }
+    var dur = t.duration, delay = t.delay || 0, t0 = performance.now();
+    tween = { to: toRest };
+    lockInput(true);
+    (function step(now) {
+      var k = clamp((now - t0 - delay) / dur, 0, 1);
+      window.scrollTo(0, y0 + (y1 - y0) * ease(k));
+      if (k < 1) { tween.raf = requestAnimationFrame(step); return; }
+      rest = toRest; tween = null; lastY = filmY();
+      setTimeout(function () { lockInput(false); }, 250);
+    })(t0);
   }
-  function goToWork(instant) { window.scrollTo({ top: film.offsetTop + hangStart + hangLen, behavior: instant || reduced ? "auto" : "smooth" }); }
+  // While a move plays, the wheel, touch and keys don't fight it.
+  var locked = false;
+  function block(e) { if (locked) e.preventDefault(); }
+  function blockKeys(e) { if (locked && /^(ArrowDown|ArrowUp|PageDown|PageUp|Space| |End|Home)$/.test(e.key)) e.preventDefault(); }
+  function lockInput(on) { locked = on; }
+  window.addEventListener("wheel", block, { passive: false });
+  window.addEventListener("touchmove", block, { passive: false });
+  window.addEventListener("keydown", blockKeys);
+  function snap() {}
+  function goToWork(instant) {
+    if (instant || reduced) { rest = 2; window.scrollTo(0, film.offsetTop + hangStart + hangLen); return; }
+    travel(2, { delay: 0, duration: 3000 });
+  }
 
   function setWork(on) {
     if (on === workOn) return; workOn = on;
@@ -249,15 +276,18 @@
   function scrub(s, p) {
     var v = s.video; if (!s.ready || !v.duration) return;
     var target = p * (v.duration - 0.04);
-    s.cur = s.cur == null ? target : s.cur + (target - s.cur) * (reduced ? 1 : 0.18);
+    s.cur = s.cur == null ? target : s.cur + (target - s.cur) * (reduced ? 1 : 0.14);
     if (Math.abs(target - s.cur) < 0.004) s.cur = target;
     if (!v.seeking && Math.abs(v.currentTime - s.cur) > 1 / 60) { try { v.currentTime = s.cur; } catch (e) {} }
   }
+  var settledAt = 0;
   function frame() {
     scrub(walk, walkP()); scrub(hang, hangP());
     // Screen 03: prints become clickable only once the film shows them hanging
     var hd = hang.video.duration;
-    setWork(scene === "hang" && hang.ready && hd > 0 && hang.cur != null && hang.cur >= (hd - 0.04) * 0.97 && hangP() >= 0.97);
+    var settled = scene === "hang" && hang.ready && hd > 0 && hang.cur != null && hang.cur >= (hd - 0.04) * 0.985 && hangP() >= 0.99 && !tween;
+    if (settled) { if (!settledAt) settledAt = performance.now(); } else settledAt = 0;
+    setWork(settled && performance.now() - settledAt >= (T.revealPause || 900));
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -433,7 +463,9 @@
   /* ---------- 9. Wiring ---------- */
   $("[data-brand]").addEventListener("click", function (e) {
     e.preventDefault(); if (lbOpen) closeLB();
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    if (tween) return;
+    if (window.scrollY > film.offsetTop + hangStart + hangLen + 8) { rest = 2; window.scrollTo(0, film.offsetTop + hangStart + hangLen); }
+    travel(0, { delay: 0, duration: 3200 });
   });
   $(".skip").addEventListener("click", function (e) { e.preventDefault(); goToWork(); setTimeout(function () { var c = $("[data-chip]"); if (c) c.focus({ preventScroll: true }); }, reduced ? 50 : 900); });
   window.addEventListener("scroll", onScroll, { passive: true });
