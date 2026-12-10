@@ -28,8 +28,7 @@ window.SITE = {
      walk:  Screen 02 — scrubbed by scroll: you walk to the tray and develop the print.
      hang:  Screen 03 — scrubbed by scroll: the print is clipped to the line.
             Its last frame is the interactive darkroom where each print opens a project.
-     scroll: how far (in screen heights) the visitor scrolls to complete the walk.
-     heroFadeSeconds: how long the hero text takes to fade once scrolling starts.
+     flow: how far the visitor scrolls for each part, and when text fades in/out.
      focus: object-position that keeps the subject in frame (desktop / mobile).
      --------------------------------------------------------------------- */
   film: {
@@ -39,18 +38,15 @@ window.SITE = {
     hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
              frame: { width: 1280, height: 720 } },
     flickerEvery: 3,   // seconds between safelight flickers on Screen 01
-    scroll: 1.4,       // Screen 02: walk to the tray and develop the print (screen heights)
-    hangScroll: 1.6,   // Screen 03: hang the print on the line (screen heights)
-    endHold: 0.5,      // Screen 03 rests here so the prints can be clicked
-    heroFadeSeconds: 1.4,
-    /* Pacing (milliseconds). Each move waits `delay`, then plays over `duration`. */
-    timing: {
-      toDevelop:     { delay: 1500, duration: 5200 },  // hero fades fully first, then the walk
-      toHang:        { delay: 1300, duration: 5600 },  // Screen 02 text fades, pause, then hanging
-      backToDevelop: { delay: 600,  duration: 3600 },
-      backToHero:    { delay: 300,  duration: 3600 },
-      devAt: 0.62,          // Screen 02 heading appears this far into the walk
-      revealPause: 1100     // pause after the print is hung before the prints become clickable
+    /* The flow follows the scroll at a steady pace — lengths are in screen heights. */
+    flow: {
+      walk: 2.6,              // Screen 02: walk to the tray and develop the print
+      hang: 2.8,              // Screen 03: hang the print on the line
+      endHold: 0.6,           // rest at the end so the prints can be clicked
+      heroGone: 0.22,         // hero has fully faded by this point of the walk
+      headingIn: [0.42, 0.62],// Screen 02 heading fades in over this part of the walk
+      headingOut: 0.14,       // ...and fades out over the first part of the hanging
+      smoothing: 0.085        // how softly the film glides after the scroll (lower = softer)
     }
   },
 

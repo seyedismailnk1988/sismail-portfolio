@@ -39,7 +39,7 @@
   $("[data-work-eyebrow]").textContent = S.develop.eyebrow;
   $("[data-work-lines]").innerHTML = S.develop.lines.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("");
   $("[data-work-hint]").textContent = S.develop.hint;
-  var hero = $("[data-hero]"); hero.style.setProperty("--fade-time", (S.film.heroFadeSeconds || 2.5) + "s");
+  var hero = $("[data-hero]");
 
   /* ---------- 2. Screens (videos) ---------- */
   var screensEl = $("[data-screens]");
@@ -177,93 +177,44 @@
     flickerTimer = setInterval(flicker, (S.film.flickerEvery || 3) * 1000);
   }
 
-  /* ---------- 6. Layout + scroll ---------- */
+  /* ---------- 6. One continuous flow, driven by scroll ----------
+     Everything follows the scroll position at a steady pace. The scroll value is
+     smoothed (eased), so wheel steps and touch flicks glide instead of jumping.
+     Sequence (all overlapping, no pauses):
+       walk  — you walk to the tray and develop the print;
+               the hero fades out during the first part of the walk,
+               the Screen 02 heading fades in once the hero is gone;
+       hang  — the heading fades out as you hang the print;
+               when the print is hanging, the prints become clickable.            */
   var film = $("#film"), theatre = $("[data-theatre]"), workEl = $("[data-work]"), devEl = $("[data-develop]"), hint = $("[data-hint]");
-  var vh = 0, walkLen = 0, holdLen = 0, hangStart = 0, hangLen = 0;
+  var F = S.film.flow || {};
+  var vh = 0, walkLen = 0, hangStart = 0, hangLen = 0;
   function layout() {
     vh = theatre.clientHeight || window.innerHeight;
-    walkLen = Math.round((S.film.scroll || 1.4) * vh);
+    walkLen = Math.round((F.walk || 2.6) * vh);
     hangStart = walkLen;
-    hangLen = Math.round((S.film.hangScroll || 1.6) * vh);
-    holdLen = Math.round((S.film.endHold || 0.5) * vh);
-    film.style.height = (hangStart + hangLen + holdLen + vh) + "px";
+    hangLen = Math.round((F.hang || 2.8) * vh);
+    film.style.height = (hangStart + hangLen + Math.round((F.endHold || 0.6) * vh) + vh) + "px";
     applyFocus(); placeStage();
   }
+  function ramp(v, a, b) { return clamp((v - a) / (b - a), 0, 1); }
+  function smooth(t) { return t * t * (3 - 2 * t); }
 
-  var scene = "intro", workOn = false, lastY = 0, dir = 1, idleT = 0, snapping = false;
+  var scene = "intro", workOn = false, sy = 0, lastT = 0;
   function filmY() { return window.scrollY - film.offsetTop; }
-  function walkP() { return clamp(filmY() / walkLen, 0, 1); }
-  function hangP() { return clamp((filmY() - hangStart) / hangLen, 0, 1); }
   function setScene(s) {
+    if (s === scene) return;
+    if (scene === "intro") intro.video.pause();
     scene = s;
     intro.el.classList.toggle("is-active", s === "intro"); walk.el.classList.toggle("is-active", s === "walk"); hang.el.classList.toggle("is-active", s === "hang");
+    if (s === "intro" && intro.ready && intro.video.paused) intro.video.currentTime = Math.max(0, intro.video.duration - 0.05);
   }
-
-  function onScroll() {
-    var y = filmY(); dir = y >= lastY ? 1 : -1; lastY = y;
-    var moved = y > 4;
-    // Screen switch: the walk's first frame equals the intro's last frame, so it is seamless.
-    var inHang = y > hangStart + 2 && hang.ready;
-    if (inHang && scene !== "hang") setScene("hang");
-    else if (!inHang && moved && scene !== "walk") { if (scene === "intro") intro.video.pause(); setScene("walk"); }
-    else if (!moved && scene === "walk" && walk.video.currentTime < 0.15) {
-      setScene("intro");
-      if (intro.ready && intro.video.paused) intro.video.currentTime = Math.max(0, intro.video.duration - 0.05);
-    }
-    hero.classList.toggle("is-leaving", moved);
-    hint.classList.toggle("is-gone", moved);
-    doc.classList.toggle("on-first", y < vh * 0.2);
-    var p = walkP(), hp = hangP();
-    // Screen 02: only the heading — revealed late in the walk, long after the hero has gone
-    var devOn = p > (T.devAt || 0.6) && y <= hangStart + 6;
-    devEl.classList.toggle("is-on", devOn); devEl.setAttribute("aria-hidden", String(!devOn));
-    walk.el.style.setProperty("--scrim", clamp((p - 0.3) / 0.4, 0, 1).toFixed(3));
-    if (!tween && !lbOpen) maybeTravel(y);
-  }
-
-  /* Cinematic travel: each screen is a resting point. A scroll away from it plays the
-     next move at a fixed, slow pace (with pauses), instead of following the wheel. */
-  var T = S.film.timing || {};
-  var tween = null, rest = 0;
-  function rests() { return [0, walkLen, hangStart + hangLen]; }
-  function maybeTravel(y) {
-    var r = rests(), from = r[rest];
-    if (Math.abs(y - from) < 8) return;
-    var to = y > from ? Math.min(rest + 1, r.length - 1) : Math.max(rest - 1, 0);
-    if (y > r[r.length - 1] + 8) { rest = r.length - 1; return; }   // free scroll below the film (footer)
-    if (to === rest) return;
-    var fwd = to > rest, step = fwd ? rest : to;                // 0 = Screen 01→02, 1 = Screen 02→03
-    var t = fwd ? (step === 0 ? T.toDevelop : T.toHang) : (step === 0 ? T.backToHero : T.backToDevelop);
-    travel(to, t || { delay: 0, duration: 2500 });
-  }
-  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function travel(toRest, t) {
-    var y0 = window.scrollY, y1 = film.offsetTop + rests()[toRest];
-    if (reduced) { rest = toRest; window.scrollTo(0, y1); return; }
-    var dur = t.duration, delay = t.delay || 0, t0 = performance.now();
-    tween = { to: toRest };
-    lockInput(true);
-    (function step(now) {
-      var k = clamp((now - t0 - delay) / dur, 0, 1);
-      window.scrollTo(0, y0 + (y1 - y0) * ease(k));
-      if (k < 1) { tween.raf = requestAnimationFrame(step); return; }
-      rest = toRest; tween = null; lastY = filmY();
-      setTimeout(function () { lockInput(false); }, 250);
-    })(t0);
-  }
-  // While a move plays, the wheel, touch and keys don't fight it.
-  var locked = false;
-  function block(e) { if (locked) e.preventDefault(); }
-  function blockKeys(e) { if (locked && /^(ArrowDown|ArrowUp|PageDown|PageUp|Space| |End|Home)$/.test(e.key)) e.preventDefault(); }
-  function lockInput(on) { locked = on; }
-  window.addEventListener("wheel", block, { passive: false });
-  window.addEventListener("touchmove", block, { passive: false });
-  window.addEventListener("keydown", blockKeys);
-  function snap() {}
   function goToWork(instant) {
-    if (instant || reduced) { rest = 2; window.scrollTo(0, film.offsetTop + hangStart + hangLen); return; }
-    travel(2, { delay: 0, duration: 3000 });
+    var top = film.offsetTop + hangStart + hangLen;
+    if (instant || reduced) { window.scrollTo(0, top); sy = top - film.offsetTop; return; }
+    window.scrollTo({ top: top, behavior: "smooth" });
   }
+  function onScroll() {}
 
   function setWork(on) {
     if (on === workOn) return; workOn = on;
@@ -272,22 +223,45 @@
     $$("[data-print], [data-sheet] button").forEach(function (el) { el.setAttribute("tabindex", on ? "0" : "-1"); });
   }
 
-  // Scroll → walk time (smoothed, never seeks while a seek is pending)
   function scrub(s, p) {
     var v = s.video; if (!s.ready || !v.duration) return;
-    var target = p * (v.duration - 0.04);
-    s.cur = s.cur == null ? target : s.cur + (target - s.cur) * (reduced ? 1 : 0.14);
-    if (Math.abs(target - s.cur) < 0.004) s.cur = target;
-    if (!v.seeking && Math.abs(v.currentTime - s.cur) > 1 / 60) { try { v.currentTime = s.cur; } catch (e) {} }
+    var t = p * (v.duration - 0.04);
+    if (!v.seeking && Math.abs(v.currentTime - t) > 1 / 90) { try { v.currentTime = t; } catch (e) {} }
   }
-  var settledAt = 0;
-  function frame() {
-    scrub(walk, walkP()); scrub(hang, hangP());
-    // Screen 03: prints become clickable only once the film shows them hanging
-    var hd = hang.video.duration;
-    var settled = scene === "hang" && hang.ready && hd > 0 && hang.cur != null && hang.cur >= (hd - 0.04) * 0.985 && hangP() >= 0.99 && !tween;
-    if (settled) { if (!settledAt) settledAt = performance.now(); } else settledAt = 0;
-    setWork(settled && performance.now() - settledAt >= (T.revealPause || 900));
+  function frame(now) {
+    var dt = Math.min(64, now - (lastT || now)); lastT = now;
+    var y = filmY();
+    // ease the scroll value: a steady glide that follows the page without lagging far behind
+    var k = reduced ? 1 : 1 - Math.pow(1 - (F.smoothing || 0.085), dt / 16.7);
+    sy += (y - sy) * k; if (Math.abs(y - sy) < 0.3) sy = y;
+    var wp = clamp(sy / walkLen, 0, 1), hp = clamp((sy - hangStart) / hangLen, 0, 1);
+
+    if (sy < 1.5) setScene("intro");
+    else if (hp > 0 && hang.ready) setScene("hang");
+    else setScene("walk");
+
+    // Screen 01: hero fades as the walk begins
+    var heroO = 1 - smooth(ramp(wp, 0, F.heroGone || 0.22));
+    hero.style.opacity = heroO.toFixed(3);
+    hero.style.pointerEvents = heroO < 0.5 ? "none" : "";
+    hint.classList.toggle("is-gone", sy > 4);
+    doc.classList.toggle("on-first", sy < vh * 0.2);
+
+    // Screen 02: heading only — in after the hero is gone, out as the hanging starts
+    var dIn = F.headingIn || [0.42, 0.62], out = 1 - smooth(ramp(hp, 0, F.headingOut || 0.14));
+    var kids = devEl.children;
+    for (var i = 0; i < kids.length; i++) {
+      var o = smooth(ramp(wp, dIn[0] + i * 0.06, dIn[1] + i * 0.06)) * out;
+      kids[i].style.opacity = o.toFixed(3);
+      kids[i].style.transform = "translateY(" + ((1 - o) * 18).toFixed(1) + "px)";
+    }
+    devEl.setAttribute("aria-hidden", String(!(wp > dIn[0] && hp < 0.1)));
+    walk.el.style.setProperty("--scrim", ramp(wp, 0.25, 0.6).toFixed(3));
+
+    scrub(walk, wp); scrub(hang, hp);
+
+    // Screen 03: prints become clickable once the film shows them hanging
+    setWork(scene === "hang" && hp >= 0.985);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -463,9 +437,7 @@
   /* ---------- 9. Wiring ---------- */
   $("[data-brand]").addEventListener("click", function (e) {
     e.preventDefault(); if (lbOpen) closeLB();
-    if (tween) return;
-    if (window.scrollY > film.offsetTop + hangStart + hangLen + 8) { rest = 2; window.scrollTo(0, film.offsetTop + hangStart + hangLen); }
-    travel(0, { delay: 0, duration: 3200 });
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   });
   $(".skip").addEventListener("click", function (e) { e.preventDefault(); goToWork(); setTimeout(function () { var c = $("[data-chip]"); if (c) c.focus({ preventScroll: true }); }, reduced ? 50 : 900); });
   window.addEventListener("scroll", onScroll, { passive: true });
