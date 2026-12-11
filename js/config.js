@@ -6,11 +6,13 @@ window.SITE = {
   name: { first: "Seyed", last: "Ismail" },
   role: "Product Designer",
   tagline: "Turning ideas into impactful experiences.",
+  // Hero row. Items with link: open that contact link (cv downloads, linkedin opens in a new tab).
   capabilities: [
     { icon: "monitor", label: "Product Design & UI/UX" },
-    { icon: "code",    label: "Web & App Development" },
+    { icon: "cv",      label: "Download CV", link: "cv" },          // opens contact.cv
+
     { icon: "cube",    label: "3D & Animation" },
-    { icon: "chart",   label: "Data & AI" }
+    { icon: "linkedin", label: "LinkedIn", link: "linkedin" }   // opens contact.linkedin
   ],
 
   contact: {

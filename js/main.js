@@ -24,7 +24,9 @@
     monitor: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
     code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
     cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
-    chart: '<path d="M4 20V10M9 20V6M14 20v-8M19 20V4M3 20h18"/>'
+    chart: '<path d="M4 20V10M9 20V6M14 20v-8M19 20V4M3 20h18"/>',
+    cv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M12 11v6m-3-3 3 3 3-3"/>',
+    linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>'
   };
   $("[data-brand-name]").textContent = S.name.first + " " + S.name.last;
   $("[data-first]").textContent = S.name.first;
@@ -32,7 +34,12 @@
   $("[data-role]").textContent = S.role;
   $("[data-tagline]").textContent = S.tagline;
   $("[data-caps]").innerHTML = S.capabilities.map(function (c) {
-    return '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[c.icon] || "") + "</svg><span>" + esc(c.label) + "</span></li>";
+    var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[c.icon] || "") + "</svg>";
+    if (c.link && S.contact[c.link]) {
+      var dl = c.link === "cv";
+      return '<li class="is-link"><a href="' + esc(S.contact[c.link]) + '"' + (dl ? " download" : ' target="_blank" rel="noopener"') + ">" + icon + "<span>" + esc(c.label) + "</span></a></li>";
+    }
+    return "<li>" + icon + "<span>" + esc(c.label) + "</span></li>";
   }).join("");
   $("[data-lets-talk]").href = "#contact";
   var mail = $("[data-mail]"); mail.href = "mailto:" + S.contact.email; mail.textContent = S.contact.email;
