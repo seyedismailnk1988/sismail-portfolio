@@ -102,6 +102,9 @@ window.SITE = {
     }
   },
 
+  /* Page-load animation: a safelight drop bounces across these words, then opens onto the site. */
+  loader: { words: ["Turning", "ideas into", "impactful", "experiences"] },
+
   /* Timeline navigation at the bottom of the screen — label + the moment it jumps to. */
   timeline: [
     { label: "Intro", at: "intro" },
