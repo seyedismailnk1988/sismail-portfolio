@@ -77,14 +77,13 @@
 
       <!-- Screen 04 — About: the wall of photos and the story card -->
       <section class="ab ab--wall" data-ab="wall" aria-labelledby="ab-wall-title" aria-hidden="true">
-        <div class="fx" data-fx="wall"></div>
         <div class="story" data-story></div>
       </section>
 
       <!-- Screen 05 — Contact: written on the sheet you hold up, with the message card -->
       <section class="ab ab--contact" id="contact" data-ab="contact" aria-labelledby="contact-title" aria-hidden="true">
         <div class="ab__dim" aria-hidden="true"></div>
-        <div class="fx" data-fx="contact"><div class="sign" data-sign aria-hidden="true"></div></div>
+        <div class="form-home" data-form-home>
         <form class="card-form" data-contact-form novalidate>
           <span class="card-form__clip" aria-hidden="true"></span>
           <p class="card-form__kicker" data-contact-eyebrow></p>
@@ -97,10 +96,12 @@
           <p class="pf-status" role="status" aria-live="polite" data-form-status></p>
           <ul class="card-form__links" data-contact-links></ul>
         </form>
+        </div>
       </section>
     </div>
   </section>
 
+  <section class="contact-m" aria-label="Send a message" hidden><div data-form-mobile></div></section>
   <footer class="foot"><p>© <span data-year></span> <span data-foot-name></span> · Dubai, UAE</p><p><a data-mail href="#"></a></p></footer>
 </main>
 

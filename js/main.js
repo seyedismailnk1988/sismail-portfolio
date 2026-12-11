@@ -311,22 +311,17 @@
     // Screen 03: prints become clickable once the film shows them hanging (until the next move starts)
     setWork(scene === "hang" && hp >= 0.985);
 
-    // Screen 04 (About): the photos develop on the pinned prints, then the story card arrives
-    var leave = 1 - smooth(ramp(cp, 0, 0.06));
-    var dev = smooth(ramp(lp, 0.9, 1)) * leave;
-    wallPhotos.forEach(function (im, i) {
-      var k = smooth(ramp(lp, 0.88 + i * 0.015, 0.97 + i * 0.006)) * leave;
-      im.style.opacity = k.toFixed(3);
-      im.style.filter = "sepia(" + (1 - k * 0.75).toFixed(2) + ") contrast(" + (0.6 + k * 0.45).toFixed(2) + ") brightness(" + (1.25 - k * 0.27).toFixed(2) + ")";
-    });
+    // Screen 04 (About): the wall is complete in the film; the story card arrives as it settles
+    var dev = smooth(ramp(lp, 0.55, 0.8)) * (1 - smooth(ramp(cp, 0, 0.08)));
     showAb("wall", wall.ready ? dev : 0);
-    storyEl.classList.toggle("is-on", wall.ready && lp >= 0.97 && cp < 0.02);
+    storyEl.classList.toggle("is-on", wall.ready && lp >= 0.62 && cp < 0.03);
     // Screen 05 (Contact): the sign appears once the sheet is held up, then the message card
-    var co = contact.ready ? smooth(ramp(cp, 0.84, 0.97)) : 0;
+    var co = contact.ready ? smooth(ramp(cp, 0.62, 0.85)) : 0;
     showAb("contact", co);
     contactEl.classList.toggle("is-live", co > 0.6);
     blends(lp, cp);
     updateTimeline();
+    softFlicker(now, (scene === "hang" && hp >= 0.97) ? hang : (scene === "contact" && cp >= 0.8) ? contact : null);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -371,25 +366,16 @@
     return q.map(function (p) { return [p[0] + (cx - p[0]) * k, p[1] + (cy - p[1]) * k]; });
   }
 
-  // Screen 05 — written on the sheet you hold up
-  var CN = AM.contact, sign = $("[data-sign]");
-  sign.innerHTML = '<span class="sign__kicker">' + esc(CN.kicker) + '</span><span class="sign__line">' + esc(CN.line) + '</span><span class="sign__title">' + esc(CN.title) + "</span>";
-  sign.style.transform = quad(440, 330, shrink(CN.sheet, 0.05));
   var contactEl = $('[data-ab="contact"]');
-
-  // Screen 04 — the wall
-  var Wd = AM.wall, wallFx = $('[data-fx="wall"]'), wallPhotos = [];
-  Wd.photos.forEach(function (ph) {
-    var im = new Image(); im.className = "wall__photo"; im.alt = ph.alt; im.decoding = "async"; im.loading = "lazy"; im.src = ph.src;
-    im.style.transform = quad(400, 300, shrink(ph.q, 0.045));
-    wallFx.appendChild(im); wallPhotos.push(im);
-  });
-  wallFx.insertAdjacentHTML("beforeend", '<div class="wall__tint"></div>' +
-    '<svg class="wall__pins" viewBox="0 0 1280 720" aria-hidden="true"><defs><radialGradient id="pinG" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".35" stop-color="#e01b12"/><stop offset="1" stop-color="#6d0805"/></radialGradient>' +
-    '<filter id="pinS"><feDropShadow dx="2" dy="4" stdDeviation="2.5" flood-opacity=".6"/></filter></defs>' +
-    Wd.pins.map(function (p) { return '<g filter="url(#pinS)"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="10" fill="url(#pinG)"/><ellipse cx="' + (p[0] - 3) + '" cy="' + (p[1] - 4) + '" rx="3" ry="2" fill="#fff" opacity=".6"/></g>'; }).join("") + "</svg>" +
-    '<div class="wall__label" style="left:' + Wd.labelAt[0] + "px;top:" + Wd.labelAt[1] + 'px">' + esc(Wd.label) + "</div>");
-  var storyEl = $("[data-story]");
+  // On phones the message card sits just below the film so it never covers the printed sign.
+  var formEl = $("[data-contact-form]"), formHome = $("[data-form-home]"), formMobile = $("[data-form-mobile]");
+  function placeForm() {
+    var target = mobileMQ.matches ? formMobile : formHome;
+    if (formEl.parentNode !== target) target.appendChild(formEl);
+    formMobile.parentNode.hidden = !mobileMQ.matches;
+  }
+  placeForm();
+  var Wd = AM.wall, storyEl = $("[data-story]");
   storyEl.innerHTML = '<p class="eyebrow">' + esc(Wd.eyebrow) + '</p><h2 id="ab-wall-title">' + esc(Wd.title) + "</h2><p>" + esc(Wd.text) + '</p><ul class="story__chips">' +
     Wd.chips.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + '</ul><dl class="story__stats">' +
     Wd.stats.map(function (st) { return "<div><dt>" + esc(st[0]) + "</dt><dd>" + esc(st[1]) + "</dd></div>"; }).join("") + "</dl>";
@@ -415,6 +401,18 @@
     });
   }
 
+
+  /* ---------- 6b-2. Soft safelight flicker on Work and Contact ---------- */
+  var nextSoft = 0, SF = S.film.softFlicker || [2.6, 5.2];
+  function softFlicker(now, target) {
+    if (!target || reduced || document.hidden || lbOpen) { nextSoft = 0; return; }
+    if (!nextSoft) { nextSoft = now + 900; return; }
+    if (now < nextSoft) return;
+    var el = target.el;
+    el.classList.remove("is-soft-flicker"); void el.offsetWidth; el.classList.add("is-soft-flicker");
+    if (Math.random() < 0.5) sfx("click");
+    nextSoft = now + (SF[0] + Math.random() * (SF[1] - SF[0])) * 1000;
+  }
 
   /* ---------- 6c. Timeline navigation ---------- */
   var TL = (S.timeline || []).filter(function (c) { return ABOUT_ON || (c.at !== "about"); });
@@ -633,7 +631,7 @@
 
   /* ---------- 9. Wiring ---------- */
   function goToContact() {
-    var top = film.offsetTop + (ABOUT_ON ? contactStart + contactLen : hangStart + hangLen);
+    var top = mobileMQ.matches ? formMobile.parentNode.offsetTop - 12 : film.offsetTop + (ABOUT_ON ? contactStart + contactLen : hangStart + hangLen);
     window.scrollTo({ top: top, behavior: reduced ? "auto" : "smooth" });
   }
   $("[data-lets-talk]").addEventListener("click", function (e) { e.preventDefault(); goToContact(); });
@@ -644,7 +642,7 @@
   $(".skip").addEventListener("click", function (e) { e.preventDefault(); goToWork(); setTimeout(function () { var c = $("[data-chip]"); if (c) c.focus({ preventScroll: true }); }, reduced ? 50 : 900); });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", function () { layout(); onScroll(); });
-  if (mobileMQ.addEventListener) mobileMQ.addEventListener("change", function () { layout(); });
+  if (mobileMQ.addEventListener) mobileMQ.addEventListener("change", function () { placeForm(); layout(); });
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   layout(); window.scrollTo(0, 0); onScroll();
 })();
