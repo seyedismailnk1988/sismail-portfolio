@@ -180,7 +180,7 @@ window.SITE = {
         [[572,218],[752,215],[750,450],[566,440]],
         [[955,122],[1062,108],[1066,302],[955,310]]
       ],
-      cover: { src: "assets/projects/jll/cover.svg", alt: "JLL property platform — screenshot placeholder" },
+      cover: { src: "assets/projects/jll/cover.webp", alt: "Illustrative concept of a property search platform on laptop and phone" },
       overview: "As Lead Product Designer at Jamoons Digital, I led research-driven design for the JLL real estate platform on web and mobile. Research with more than 100 users reshaped how people search for and discover property.",
       process: [
         ["Research", "Quantitative and qualitative research and usability testing with 100+ users."],
@@ -205,9 +205,9 @@ window.SITE = {
         metrics: [["+30%", "Platform revenue"], ["−15%", "Bounce rate"], ["100+", "Users in research & testing"], ["30+", "High-fidelity prototypes"]]
       },
       gallery: [
-        { src: "assets/projects/jll/screen-1.svg", caption: "Placeholder — add search screen" },
-        { src: "assets/projects/jll/screen-2.svg", caption: "Placeholder — add results screen" },
-        { src: "assets/projects/jll/screen-3.svg", caption: "Placeholder — add property detail" }
+        { src: "assets/projects/jll/screen-1.webp", caption: "Search with smart filters (illustrative)" },
+        { src: "assets/projects/jll/screen-2.webp", caption: "Results with map and premium listings (illustrative)" },
+        { src: "assets/projects/jll/screen-3.webp", caption: "Property detail and enquiry (illustrative)" }
       ],
       link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/jll.html" }
     },
@@ -221,7 +221,7 @@ window.SITE = {
         [[752,215],[950,210],[945,470],[750,450]],
         [[1088,95],[1245,68],[1275,285],[1108,315]]
       ],
-      cover: { src: "assets/projects/citibank/cover.svg", alt: "Citibank — screenshot placeholder" },
+      cover: { src: "assets/projects/citibank/cover.webp", alt: "Illustrative concept of a digital banking site and card campaign" },
       overview: "Through Rage Communications, I designed digital assets for Citibank’s online presence and regional campaigns in the Philippines, Malaysia, Thailand, Singapore and Australia — working with developers, copywriters and creative directors.",
       process: [
         ["Collaborate", "Worked with developers, copywriters and creative directors across regional teams."],
@@ -245,9 +245,9 @@ window.SITE = {
       ],
       outcomes: { note: "", metrics: [] },
       gallery: [
-        { src: "assets/projects/citibank/screen-1.svg", caption: "Placeholder — add accreditation form" },
-        { src: "assets/projects/citibank/screen-2.svg", caption: "Placeholder — add status dashboard" },
-        { src: "assets/projects/citibank/screen-3.svg", caption: "Placeholder — add email journey" }
+        { src: "assets/projects/citibank/screen-1.webp", caption: "Accreditation form (illustrative)" },
+        { src: "assets/projects/citibank/screen-2.webp", caption: "Application status dashboard (illustrative)" },
+        { src: "assets/projects/citibank/screen-3.webp", caption: "Email campaign journey (illustrative)" }
       ],
       link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/citibank.html" }
     }
