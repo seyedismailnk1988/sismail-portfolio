@@ -103,6 +103,49 @@
   /* Loader animation — a safelight drop bounces word to word (the background flashes on some
      landings), the line fades, the drop falls to the centre and opens like an iris onto the site. */
   var loaderReady = false;
+  /* Loader sound — an original, browser-made score in the reference's spirit: a soft thump and a
+     bright "pop" on each landing, a pluck as the line fades, and a whoosh with a ringing hit as the
+     iris opens. Browsers only allow sound after a tap/click/key, so a tap during the loader turns it on. */
+  var ldAudio = (function () {
+    var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null;
+    var ctx; try { ctx = new Ctx(); } catch (e) { return null; }
+    var out = ctx.createGain(); out.gain.value = 0.55; out.connect(ctx.destination);
+    function unlock() { if (ctx.state === "suspended") ctx.resume(); }
+    unlock();
+    ["pointerdown", "touchstart", "keydown"].forEach(function (ev) { window.addEventListener(ev, unlock, { passive: true }); });
+    function live() { return ctx.state === "running"; }
+    function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+    function thump(vol) {
+      if (!live()) return; var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16);
+      env(g, t, 0.004, vol || 0.9, 0.2); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3);
+    }
+    function pop(freq, vol) {
+      if (!live()) return; var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle"; o.frequency.setValueAtTime(freq * 1.5, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.05);
+      env(g, t, 0.003, vol || 0.35, 0.12); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+    }
+    function whoosh(dur) {
+      if (!live()) return; var t = ctx.currentTime, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), c = b.getChannelData(0);
+      for (var i = 0; i < n; i++) c[i] = Math.random() * 2 - 1;
+      var src = ctx.createBufferSource(); src.buffer = b;
+      var f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.9; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(3200, t + dur);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.28, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(out); src.start(t);
+    }
+    function chime() {
+      if (!live()) return; var t = ctx.currentTime;
+      [980, 1470, 1960].forEach(function (fq, k) {
+        var o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.value = fq;
+        env(g, t, 0.006, [0.4, 0.14, 0.07][k], 0.9); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.1);
+      });
+      thump(0.7);
+    }
+    return { land: function (i, last) { thump(i === 0 || last ? 1 : 0.6); pop([1370, 1370, 680, 980][i % 4] || 1200, i === 0 || last ? 0.4 : 0.3); },
+             hop: function () { pop(700, 0.18); }, fade: function () { pop(680, 0.25); },
+             open: function () { whoosh(0.9); setTimeout(chime, 420); }, ctx: ctx };
+  })();
+  function ldSfx(name, a, b) { if (ldAudio) ldAudio[name](a, b); }
   (function loaderSequence() {
     var line = $("[data-ld-line]"), ball = $("[data-ld-ball]"), ring = $("[data-ld-ring]");
     var words = (S.loader && S.loader.words) || ["Loading"];
@@ -111,6 +154,7 @@
     function finish() {
       var W = window.innerWidth, H = window.innerHeight, R = Math.hypot(W, H) / 2 + 40, t0 = performance.now();
       loaderEl.classList.add("is-opening"); ball.style.opacity = "0"; ring.style.opacity = "1";
+      ldSfx("open");
       (function open(now) {
         var k = Math.min(1, (now - t0) / 1150), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, r = 9 + (R - 9) * e;
         loaderEl.style.setProperty("--hole", r.toFixed(1) + "px");
@@ -134,10 +178,11 @@
         var r = sp.getBoundingClientRect();
         seg({ x: r.left + r.width / 2, y: r.top - 9 }, i === 0 ? 420 : 340, i === 0 ? 30 : Math.max(70, H * 0.12), function () {
           sp.classList.add("is-in"); if (i === 0 || i === spans.length - 1) flash();
+          ldSfx("land", i, i === spans.length - 1);
         });
       });
       seg({ x: W / 2, y: H / 2 }, 560, Math.max(90, H * 0.16), null);
-      segs[segs.length - 1].onStart = function () { setTimeout(function () { line.classList.add("is-out"); }, 120); };
+      segs[segs.length - 1].onStart = function () { setTimeout(function () { line.classList.add("is-out"); ldSfx("fade"); }, 120); };
     }
     var cur = null, t = 0, from = null;
     function step(now) {
@@ -145,7 +190,7 @@
         if (!segs.length) {
           // at the centre: keep hopping until the film has loaded, then open
           if (loaderReady) { finish(); return; }
-          seg({ x: window.innerWidth / 2, y: window.innerHeight / 2 }, 420, 46, null);
+          seg({ x: window.innerWidth / 2, y: window.innerHeight / 2 }, 420, 46, function () { ldSfx("hop"); });
         }
         cur = segs.shift(); t = now; from = { x: pos.x, y: pos.y };
         if (cur.onStart) cur.onStart();
