@@ -218,7 +218,7 @@
                when the print is hanging, the prints become clickable.            */
   var film = $("#film"), theatre = $("[data-theatre]"), workEl = $("[data-work]"), devEl = $("[data-develop]"), hint = $("[data-hint]");
   var F = S.film.flow || {};
-  var chapterY = {};
+  var chapterY = {}, chapterFrom = {};
   var vh = 0, walkLen = 0, hangStart = 0, hangLen = 0, wallStart = 0, wallLen = 0, contactStart = 0, contactLen = 0;
   function layout() {
     vh = theatre.clientHeight || window.innerHeight;
@@ -237,6 +237,8 @@
       about: ABOUT_ON ? wallStart + wallLen : hangStart + hangLen, // the finished wall
       contact: ABOUT_ON ? contactStart + contactLen : hangStart + hangLen
     };
+    // where each chapter starts counting as "current" in the timeline
+    chapterFrom = { intro: 0, develop: Math.round(walkLen * 0.35), work: hangStart, about: ABOUT_ON ? wallStart : 1e9, contact: ABOUT_ON ? contactStart : 1e9 };
     placeFrames();
     applyFocus(); placeStage();
   }
@@ -401,9 +403,9 @@
   // The wall and contact clips open on a different spot, so each dissolves in from the previous screen.
   function blends(lp, cp) {
     if (!ABOUT_ON) return;
-    var b = S.film.blend || 0;
+    var B = S.film.blend || {};
     [[hang, wall, lp], [wall, contact, cp]].forEach(function (x) {
-      var prev = x[0], cur = x[1], k = b ? smooth(ramp(x[2], 0, b)) : 1;
+      var prev = x[0], cur = x[1], b = B[cur.data.__key] || 0, k = b ? smooth(ramp(x[2], 0, b)) : 1;
       if (scene === cur.data.__key && k < 1) {
         prev.blending = true; prev.el.classList.add("is-active"); prev.el.style.opacity = (1 - k).toFixed(3); prev.el.style.zIndex = 2;
       } else if (prev.blending) {
@@ -428,8 +430,8 @@
     });
   });
   function updateTimeline() {
-    var ys = TL.map(function (c) { return chapterY[c.at] || 0; }), i = 0;
-    for (var k = 0; k < ys.length; k++) if (sy >= ys[k] - vh * 0.25) i = k;
+    var ys = TL.map(function (c) { return chapterY[c.at] || 0; }), fr = TL.map(function (c) { return chapterFrom[c.at] || 0; }), i = 0;
+    for (var k = 0; k < fr.length; k++) if (sy >= fr[k]) i = k;
     var f = i >= ys.length - 1 ? 1 : clamp((sy - ys[i]) / Math.max(1, ys[i + 1] - ys[i]), 0, 1);
     tlFill.style.transform = "scaleX(" + ((i + f) / Math.max(1, ys.length - 1)).toFixed(4) + ")";
     if (i !== tlActive) {

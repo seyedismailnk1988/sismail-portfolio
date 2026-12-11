@@ -47,18 +47,17 @@ window.SITE = {
     /* About + Contact — two more scrubbed clips after the prints.
        aboutOn: true once assets/video/03-wall.mp4 and 04-contact.mp4 are in place. */
     aboutOn: true,
-    // video: null shows the still frame until the clip is added (then use "assets/video/03-wall.mp4")
-    wall:    { video: null,    poster: "assets/video/03-wall.jpg",    focus: { desktop: "50% 50%", mobile: "28% 50%" } },
-    // video: null shows the still frame until the clip is added (then use "assets/video/04-contact.mp4")
-    contact: { video: null, poster: "assets/video/04-contact.jpg", focus: { desktop: "42% 50%", mobile: "50% 50%" } },
-    blend: 0.12,       // these clips open on a different spot, so each dissolves in from the previous one
+    wall:    { video: "assets/video/03-wall.mp4",    poster: "assets/video/03-wall.jpg",    focus: { desktop: "50% 50%", mobile: "28% 50%" } },
+    contact: { video: "assets/video/04-contact.mp4", poster: "assets/video/04-contact.jpg", focus: { desktop: "42% 50%", mobile: "50% 50%" } },
+    // these clips open on a different spot, so each dissolves in from the previous screen
+    blend: { wall: 0.2, contact: 0.18 },
     flickerEvery: 3,   // seconds between safelight flickers on Screen 01
     /* The flow follows the scroll at a steady pace — lengths are in screen heights. */
     flow: {
       walk: 2.6,              // Screen 02: walk to the tray and develop the print
       hang: 2.8,              // Screen 03: hang the print on the line
       workHold: 0.7,          // rest on the hanging prints so they can be clicked
-      wall: 2.6,              // Screen 04 (About): pinning photos to the wall
+      wall: 2.4,              // Screen 04 (About): pinning photos to the wall
       wallHold: 0.8,          // rest on the wall to read the story
       contact: 2.4,           // Screen 05 (Contact): you face the camera holding the sheet
       endHold: 0.6,           // rest on Contact
