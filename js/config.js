@@ -168,7 +168,7 @@ window.SITE = {
         { src: "assets/projects/travel-sailo/journey-08-finding-driver.webp", caption: "Driver search status" },
         { src: "assets/projects/travel-sailo/journey-03-where-to.webp", caption: "Pickup and destination" }
       ],
-      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/travel-sailo.html" }
+      link: null
     },
     {
       id: "jll",
@@ -209,7 +209,7 @@ window.SITE = {
         { src: "assets/projects/jll/screen-2.webp", caption: "Results with map and premium listings (illustrative)" },
         { src: "assets/projects/jll/screen-3.webp", caption: "Property detail and enquiry (illustrative)" }
       ],
-      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/jll.html" }
+      link: null
     },
     {
       id: "citibank",
@@ -249,7 +249,7 @@ window.SITE = {
         { src: "assets/projects/citibank/screen-2.webp", caption: "Application status dashboard (illustrative)" },
         { src: "assets/projects/citibank/screen-3.webp", caption: "Email campaign journey (illustrative)" }
       ],
-      link: { label: "Read the full case study", href: "https://seyed-ismail-portfolio.vercel.app/projects/citibank.html" }
+      link: null
     }
   ]
 };

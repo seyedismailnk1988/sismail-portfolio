@@ -125,6 +125,8 @@
     loaderEl.classList.add("is-done"); document.body.classList.remove("is-loading");
     setTimeout(function () { hero.classList.add("is-in"); }, 150);
     playIntro();
+    if (location.hash === "#work") { setTimeout(function () { goToWork(true); }, 50); }
+    else if (location.hash === "#contact") { setTimeout(function () { var c = $("[data-lets-talk]"); if (c) c.click(); }, 300); }
     if (location.hash.indexOf("#project-") === 0) {
       var i = indexOf(location.hash.slice(9));
       if (i > -1) { goToWork(true); setTimeout(function () { openLB(i, null, true); }, 400); }
