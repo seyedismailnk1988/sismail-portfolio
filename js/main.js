@@ -312,9 +312,9 @@
     setWork(scene === "hang" && hp >= 0.985);
 
     // Screen 04 (About): the wall is complete in the film; the story card arrives as it settles
-    var dev = smooth(ramp(lp, 0.55, 0.8)) * (1 - smooth(ramp(cp, 0, 0.08)));
+    var dev = smooth(ramp(lp, 0.35, 0.6)) * (1 - smooth(ramp(cp, 0, 0.08)));
     showAb("wall", wall.ready ? dev : 0);
-    storyEl.classList.toggle("is-on", wall.ready && lp >= 0.62 && cp < 0.03);
+    storyEl.classList.toggle("is-on", wall.ready && lp >= 0.45 && cp < 0.03);
     // Screen 05 (Contact): the sign appears once the sheet is held up, then the message card
     var co = contact.ready ? smooth(ramp(cp, 0.62, 0.85)) : 0;
     showAb("contact", co);

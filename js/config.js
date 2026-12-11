@@ -58,9 +58,9 @@ window.SITE = {
     /* The flow follows the scroll at a steady pace — lengths are in screen heights. */
     flow: {
       walk: 1.6,              // Screen 02: walk to the tray and develop the print
-      hang: 1.7,              // Screen 03: hang the print on the line
+      hang: 1.1,              // Screen 03: hang the print on the line
       workHold: 0.4,          // rest on the hanging prints so they can be clicked
-      wall: 1.5,              // Screen 04 (About): you look over the finished photo wall
+      wall: 1.1,              // Screen 04 (About): you look over the finished photo wall
       wallHold: 0.35,         // short rest on the wall to read the story
       contact: 1.5,           // Screen 05 (Contact): you lift the printed sign and face the camera
       endHold: 0.25,          // short rest on Contact
