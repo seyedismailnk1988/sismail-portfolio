@@ -45,12 +45,12 @@ window.SITE = {
     hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
              frame: { width: 1280, height: 720 } },
     /* About + Contact — two more scrubbed clips after the prints.
-       aboutOn: true once assets/video/03-wall.mp4 and 04-contact.mp4 are in place. */
+       aboutOn: true once assets/video/03-wall-v2.mp4 and 04-contact.mp4 are in place. */
     aboutOn: true,
     // the wall clip has the photos, pins and ABOUT label in it from the first frame.
-    wall:    { video: "assets/video/03-wall.mp4",    poster: "assets/video/03-wall.jpg",    focus: { desktop: "50% 50%", mobile: "12% 50%" } },
+    wall:    { video: "assets/video/03-wall-v2.mp4",    poster: "assets/video/03-wall-v2.jpg",    focus: { desktop: "50% 50%", mobile: "12% 50%" } },
     // the contact clip has "Let's capture the next one / Contact" printed on the sheet in the video itself
-    contact: { video: "assets/video/04-contact.mp4", poster: "assets/video/04-contact.jpg", focus: { desktop: "68% 50%", mobile: "50% 50%" } },
+    contact: { video: "assets/video/04-contact-v2.mp4", poster: "assets/video/04-contact-v2.jpg", focus: { desktop: "68% 50%", mobile: "50% 50%" } },
     // these clips open on a different spot, so each dissolves in from the previous screen
     blend: { wall: 0.2, contact: 0.18 },
     flickerEvery: 3,   // seconds between safelight flickers on Screen 01
