@@ -84,6 +84,7 @@
   var wall = makeScreen("wall", S.film.wall), contact = makeScreen("contact", S.film.contact);
   var ALL = [intro, walk, hang, wall, contact];
   function applyFocus() {
+    walkFocusNow = "";
     ALL.forEach(function (s) {
       var f = s.data.focus[mobileMQ.matches ? "mobile" : "desktop"];
       s.video.style.objectPosition = f; s.img.style.objectPosition = f;
@@ -326,7 +327,7 @@
   function ramp(v, a, b) { return clamp((v - a) / (b - a), 0, 1); }
   function smooth(t) { return t * t * (3 - 2 * t); }
 
-  var scene = "intro", workOn = false, sy = 0, lastT = 0;
+  var scene = "intro", workOn = false, sy = 0, lastT = 0, walkFocusNow = "";
   function filmY() { return window.scrollY - film.offsetTop; }
   function setScene(s) {
     if (s === scene) return;
@@ -386,6 +387,12 @@
     }
     devEl.setAttribute("aria-hidden", String(!(wp > dIn[0] && hp < 0.1)));
     walk.el.style.setProperty("--scrim", ramp(wp, 0.25, 0.6).toFixed(3));
+    // keep the first walk frame identical to the intro (same crop and shading), then ease into the walk's own framing
+    walk.el.style.setProperty("--intro-scrim", heroO.toFixed(3));
+    var fm = mobileMQ.matches ? "mobile" : "desktop", fi = S.film.intro.focus[fm].split(" "), fw = S.film.walk.focus[fm].split(" ");
+    var fk = smooth(ramp(wp, 0, 0.35)), fx = parseFloat(fi[0]) + (parseFloat(fw[0]) - parseFloat(fi[0])) * fk, fy = parseFloat(fi[1]) + (parseFloat(fw[1]) - parseFloat(fi[1])) * fk;
+    var fpos = fx.toFixed(2) + "% " + fy.toFixed(2) + "%";
+    if (fpos !== walkFocusNow) { walkFocusNow = fpos; walk.video.style.objectPosition = fpos; walk.img.style.objectPosition = fpos; }
 
     scrub(walk, wp); scrub(hang, hp); scrub(wall, lp); scrub(contact, cp);
 
