@@ -93,12 +93,80 @@
   intro.el.classList.add("is-active");
 
   /* ---------- 3. Loader: download both clips as blobs (smooth seeking) ---------- */
-  var pctEl = $("[data-load-pct]"), fillEl = $(".loader__fill"), loaderEl = $(".loader");
+  var pctEl = $("[data-load-pct]"), loaderEl = $(".loader");
   var progress = { intro: 0, walk: 0, hang: 0, wall: 0, contact: 0 };
   function showPct() {
     var p = progress.intro * 0.4 + progress.walk * 0.6;
-    pctEl.textContent = Math.round(p * 100); fillEl.style.setProperty("--p", p.toFixed(3));
+    pctEl.textContent = Math.round(p * 100);
   }
+  /* Loader animation — a safelight drop bounces word to word (the background flashes on some
+     landings), the line fades, the drop falls to the centre and opens like an iris onto the site. */
+  var loaderReady = false;
+  (function loaderSequence() {
+    var line = $("[data-ld-line]"), ball = $("[data-ld-ball]"), ring = $("[data-ld-ring]");
+    var words = (S.loader && S.loader.words) || ["Loading"];
+    line.innerHTML = words.map(function (w) { return "<span>" + esc(w) + "</span>"; }).join(" ");
+    var spans = $$("span", line);
+    function finish() {
+      var W = window.innerWidth, H = window.innerHeight, R = Math.hypot(W, H) / 2 + 40, t0 = performance.now();
+      loaderEl.classList.add("is-opening"); ball.style.opacity = "0"; ring.style.opacity = "1";
+      (function open(now) {
+        var k = Math.min(1, (now - t0) / 1150), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, r = 9 + (R - 9) * e;
+        loaderEl.style.setProperty("--hole", r.toFixed(1) + "px");
+        ring.style.width = ring.style.height = (r * 2) + "px"; ring.style.opacity = (1 - Math.max(0, (k - .6) / .4)).toFixed(2);
+        if (k < 1) requestAnimationFrame(open); else { loaderEl.classList.add("is-done"); }
+      })(t0);
+      setTimeout(reveal, 320);
+    }
+    if (reduced) {
+      spans.forEach(function (sp) { sp.classList.add("is-in"); }); ball.style.display = "none";
+      (function wait() { if (loaderReady) setTimeout(finish, 400); else setTimeout(wait, 120); })();
+      return;
+    }
+    var segs = [], pos = { x: -60, y: -60 }, last = { x: -60, y: -60 };
+    function flash() { loaderEl.classList.add("is-flash"); setTimeout(function () { loaderEl.classList.remove("is-flash"); }, 170); }
+    function seg(to, dur, apex, onEnd) { segs.push({ to: to, dur: dur, apex: apex, onEnd: onEnd }); }
+    function plan() {
+      var W = window.innerWidth, H = window.innerHeight;
+      pos = { x: -40, y: H * 0.22 };
+      spans.forEach(function (sp, i) {
+        var r = sp.getBoundingClientRect();
+        seg({ x: r.left + r.width / 2, y: r.top - 9 }, i === 0 ? 420 : 340, i === 0 ? 30 : Math.max(70, H * 0.12), function () {
+          sp.classList.add("is-in"); if (i === 0 || i === spans.length - 1) flash();
+        });
+      });
+      seg({ x: W / 2, y: H / 2 }, 560, Math.max(90, H * 0.16), null);
+      segs[segs.length - 1].onStart = function () { setTimeout(function () { line.classList.add("is-out"); }, 120); };
+    }
+    var cur = null, t = 0, from = null;
+    function step(now) {
+      if (!cur) {
+        if (!segs.length) {
+          // at the centre: keep hopping until the film has loaded, then open
+          if (loaderReady) { finish(); return; }
+          seg({ x: window.innerWidth / 2, y: window.innerHeight / 2 }, 420, 46, null);
+        }
+        cur = segs.shift(); t = now; from = { x: pos.x, y: pos.y };
+        if (cur.onStart) cur.onStart();
+      }
+      var k = Math.min(1, (now - t) / cur.dur);
+      var x = from.x + (cur.to.x - from.x) * k;
+      var top = Math.min(from.y, cur.to.y) - cur.apex;
+      // quadratic arc through the apex
+      var y = (1 - k) * (1 - k) * from.y + 2 * (1 - k) * k * (top * 2 - (from.y + cur.to.y) / 2) + k * k * cur.to.y;
+      var vx = x - last.x, vy = y - last.y, sp = Math.hypot(vx, vy);
+      var st = 1 + Math.min(1.3, sp * 0.06), ang = Math.atan2(vy, vx) * 180 / Math.PI;
+      if (k >= 1) { st = 1; ball.style.transform = "translate(" + x + "px," + y + "px) scale(1.35,.62)"; }
+      else ball.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + ang.toFixed(1) + "deg) scale(" + st.toFixed(2) + "," + (1 / st).toFixed(2) + ")";
+      last = { x: x, y: y }; pos = { x: x, y: y };
+      if (k >= 1) { if (cur.onEnd) cur.onEnd(); cur = null; }
+      requestAnimationFrame(step);
+    }
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () {
+      plan(); setTimeout(function () { requestAnimationFrame(step); }, 150);
+    });
+  })();
+
   function fetchBlob(url, key) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error(r.status);
@@ -127,9 +195,13 @@
   }
 
   var started = false;
+  // the film is ready: let the loader finish its sequence, then open onto the site
   function start() {
     if (started) return; started = true;
-    loaderEl.classList.add("is-done"); document.body.classList.remove("is-loading");
+    loaderReady = true;
+  }
+  function reveal() {
+    document.body.classList.remove("is-loading");
     setTimeout(function () { hero.classList.add("is-in"); }, 150);
     playIntro();
     if (location.hash === "#work") { setTimeout(function () { goToWork(true); }, 50); }

@@ -37,12 +37,23 @@ button { font: inherit; color: inherit; }
 .skip:focus { transform: none; }
 .noscript { padding: 40px; text-align: center; }
 
-/* ---------- Loader ---------- */
-.loader { position: fixed; inset: 0; z-index: 95; display: grid; place-content: center; justify-items: center; gap: 22px; background: radial-gradient(60% 50% at 50% 45%, #2a0703 0%, var(--ink) 70%); transition: opacity 0.9s var(--ease), visibility 0.9s; }
-.loader.is-done { opacity: 0; visibility: hidden; }
-.loader__tray { position: relative; width: min(260px, 60vw); aspect-ratio: 16 / 9; padding: 7px; border-radius: 3px; background: #e9d2c8; box-shadow: 0 30px 60px -20px rgba(255, 60, 30, 0.35); transform: rotate(-2deg); }
-.loader__fill { position: absolute; inset: 7px; background: url("../assets/video/01-light.jpg") center / cover; opacity: var(--p, 0); filter: contrast(calc(0.4 + var(--p, 0) * 0.6)) saturate(var(--p, 0)); transition: opacity 0.3s linear; }
-.loader__text { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: var(--warm-2); font-variant-numeric: tabular-nums; }
+/* ---------- Loader: a safelight drop bounces across the words, then opens like an iris ---------- */
+.loader { position: fixed; inset: 0; z-index: 95; overflow: hidden; background: var(--ink); --hole: 0px;
+  -webkit-mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px));
+          mask: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 1px)); }
+.loader.is-flash { background: var(--red); }
+.loader.is-done { visibility: hidden; }
+.ld-line { position: absolute; left: 0; right: 0; top: 50%; margin: 0; padding: 0 16px; transform: translateY(-50%); text-align: center; white-space: nowrap; font: 800 clamp(15px, 3.4vw, 34px)/1 var(--font); letter-spacing: .02em; text-transform: uppercase; color: var(--warm); transition: opacity .4s ease, filter .4s ease; }
+.ld-line span { display: inline-block; margin: 0 .16em; opacity: 0; transform: translateY(.45em) scale(.86); }
+.ld-line span.is-in { opacity: 1; transform: none; transition: opacity .16s ease, transform .42s cubic-bezier(.34, 1.56, .64, 1); }
+.ld-line.is-out { opacity: 0; filter: blur(6px); }
+.loader.is-flash .ld-line { color: var(--ink); }
+.ld-ball { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 18px rgba(255, 74, 28, .55); will-change: transform; transform: translate(-60px, -60px); }
+.loader.is-flash .ld-ball { background: var(--warm); box-shadow: none; }
+.ld-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-radius: 50%; border: 3px solid var(--red); box-shadow: 0 0 40px rgba(255, 74, 28, .6), inset 0 0 30px rgba(255, 74, 28, .35); transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+.ld-pct { position: absolute; left: var(--gutter); bottom: 24px; margin: 0; font: 600 .75rem var(--font); letter-spacing: .2em; color: var(--warm-3); font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.loader.is-opening .ld-pct { opacity: 0; }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) { .ld-line { left: 50%; right: auto; width: min(320px, 86vw); transform: translate(-50%, -50%); white-space: normal; font-size: clamp(16px, 5.2vw, 24px); line-height: 1.5; } }
 
 /* ---------- Chrome ---------- */
 .chrome { position: fixed; inset: 0 0 auto 0; z-index: 60; display: flex; justify-content: space-between; align-items: center; padding: clamp(16px, 2.6vw, 30px) var(--gutter); pointer-events: none; }
