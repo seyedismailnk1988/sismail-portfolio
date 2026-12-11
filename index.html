@@ -37,6 +37,10 @@
   </div>
 </header>
 
+<nav class="timeline" aria-label="Chapters" data-timeline>
+  <div class="timeline__track" aria-hidden="true"><span class="timeline__fill" data-tl-fill></span></div>
+  <ol class="timeline__list" data-tl-list></ol>
+</nav>
 <div class="flash" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 
@@ -70,13 +74,34 @@
         </div>
         <nav class="sheet" aria-label="Projects" data-sheet></nav>
       </section>
+
+      <!-- Screen 04 — About: the wall of photos and the story card -->
+      <section class="ab ab--wall" data-ab="wall" aria-labelledby="ab-wall-title" aria-hidden="true">
+        <div class="fx" data-fx="wall"></div>
+        <div class="story" data-story></div>
+      </section>
+
+      <!-- Screen 05 — Contact: written on the sheet you hold up, with the message card -->
+      <section class="ab ab--contact" id="contact" data-ab="contact" aria-labelledby="contact-title" aria-hidden="true">
+        <div class="ab__dim" aria-hidden="true"></div>
+        <div class="fx" data-fx="contact"><div class="sign" data-sign aria-hidden="true"></div></div>
+        <form class="card-form" data-contact-form novalidate>
+          <span class="card-form__clip" aria-hidden="true"></span>
+          <p class="card-form__kicker" data-contact-eyebrow></p>
+          <h2 class="card-form__title" id="contact-title" data-contact-title></h2>
+          <div class="pf-field"><label for="cf-name">Name</label><input id="cf-name" name="name" type="text" autocomplete="name" required><span class="pf-err" aria-live="polite"></span></div>
+          <div class="pf-field"><label for="cf-email">Email</label><input id="cf-email" name="email" type="email" autocomplete="email" required><span class="pf-err" aria-live="polite"></span></div>
+          <div class="pf-field"><label for="cf-msg">Message</label><textarea id="cf-msg" name="message" rows="3" required></textarea><span class="pf-err" aria-live="polite"></span></div>
+          <input type="text" name="_honey" class="pf-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <button class="card-form__send" type="submit">Send message <span aria-hidden="true">→</span></button>
+          <p class="pf-status" role="status" aria-live="polite" data-form-status></p>
+          <ul class="card-form__links" data-contact-links></ul>
+        </form>
+      </section>
     </div>
   </section>
 
-  <footer class="foot">
-    <p>Pages for about, skills and contact are developing next.</p>
-    <p><a data-mail href="#"></a></p>
-  </footer>
+  <footer class="foot"><p>© <span data-year></span> <span data-foot-name></span> · Dubai, UAE</p><p><a data-mail href="#"></a></p></footer>
 </main>
 
 <!-- The lightbox: a print lifted out of the tray -->

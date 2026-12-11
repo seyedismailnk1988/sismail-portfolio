@@ -34,8 +34,29 @@
   $("[data-caps]").innerHTML = S.capabilities.map(function (c) {
     return '<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[c.icon] || "") + "</svg><span>" + esc(c.label) + "</span></li>";
   }).join("");
-  $("[data-lets-talk]").href = S.letsTalk;
+  $("[data-lets-talk]").href = "#contact";
   var mail = $("[data-mail]"); mail.href = "mailto:" + S.contact.email; mail.textContent = S.contact.email;
+  $("[data-year]").textContent = new Date().getFullYear();
+  $("[data-foot-name]").textContent = S.name.first + " " + S.name.last;
+  var CS = S.contactSection;
+  $("[data-contact-eyebrow]").textContent = CS.eyebrow;
+  $("[data-contact-title]").textContent = CS.title;
+  var LINK_ICONS = {
+    email: '<path d="M3 6h18v12H3z"/><path d="m3 7 9 6 9-6"/>',
+    whatsapp: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 1.8 1.7 3.4 3.5 4.2l1.2-1 1.8.8-.4 1.6c-2.9.3-6.3-3-6.6-6l1.6-.4.7 1.8z"/>',
+    linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>',
+    cv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M12 11v6m-3-3 3 3 3-3"/>'
+  };
+  var links = [
+    ["email", "Email", S.contact.email, "mailto:" + S.contact.email],
+    ["whatsapp", "WhatsApp", "+971 56 664 9673", S.contact.whatsapp],
+    ["linkedin", "LinkedIn", "Seyed Ismail", S.contact.linkedin],
+    ["cv", "CV", "Download CV", S.contact.cv]
+  ];
+  $("[data-contact-links]").innerHTML = links.map(function (l) {
+    var ext = /^https?:/.test(l[3]), dl = l[0] === "cv";
+    return '<li><a href="' + esc(l[3]) + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + (dl ? " download" : "") + ' aria-label="' + esc(l[1] + ": " + l[2]) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LINK_ICONS[l[0]] + "</svg>" + esc(l[1]) + "</a></li>";
+  }).join("");
   $("[data-work-eyebrow]").textContent = S.develop.eyebrow;
   $("[data-work-lines]").innerHTML = S.develop.lines.map(function (l) { return "<span>" + esc(l) + "</span>"; }).join("");
   $("[data-work-hint]").textContent = S.develop.hint;
@@ -48,11 +69,15 @@
     el.className = "screen screen--" + key;
     el.innerHTML = '<img alt="" src="' + data.poster + '"><video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
     screensEl.appendChild(el);
+    data.__key = key;
     return { el: el, video: el.querySelector("video"), img: el.querySelector("img"), data: data, ready: false };
   }
   var intro = makeScreen("intro", S.film.intro), walk = makeScreen("walk", S.film.walk), hang = makeScreen("hang", S.film.hang);
+  var ABOUT_ON = !!S.film.aboutOn;
+  var wall = makeScreen("wall", S.film.wall), contact = makeScreen("contact", S.film.contact);
+  var ALL = [intro, walk, hang, wall, contact];
   function applyFocus() {
-    [intro, walk, hang].forEach(function (s) {
+    ALL.forEach(function (s) {
       var f = s.data.focus[mobileMQ.matches ? "mobile" : "desktop"];
       s.video.style.objectPosition = f; s.img.style.objectPosition = f;
     });
@@ -62,7 +87,7 @@
 
   /* ---------- 3. Loader: download both clips as blobs (smooth seeking) ---------- */
   var pctEl = $("[data-load-pct]"), fillEl = $(".loader__fill"), loaderEl = $(".loader");
-  var progress = { intro: 0, walk: 0, hang: 0 };
+  var progress = { intro: 0, walk: 0, hang: 0, wall: 0, contact: 0 };
   function showPct() {
     var p = progress.intro * 0.4 + progress.walk * 0.6;
     pctEl.textContent = Math.round(p * 100); fillEl.style.setProperty("--p", p.toFixed(3));
@@ -83,12 +108,14 @@
   }
   function prime(s, src) {
     return new Promise(function (res) {
+      if (!src) { s.still = true; s.ready = true; s.el.classList.add("is-still"); res(); return; }
       var v = s.video, done = false;
       function ok() { if (done) return; done = true; s.ready = true; s.el.classList.add("is-ready"); res(); }
       v.addEventListener("loadeddata", ok, { once: true });
-      v.addEventListener("error", function () { done = true; res(); }, { once: true });
+      // clip not available yet: hold the still frame instead, so the overlays still work
+      v.addEventListener("error", function () { if (done) return; done = true; s.still = true; s.ready = true; s.el.classList.add("is-still"); res(); }, { once: true });
       v.src = src; v.load();
-      setTimeout(ok, 12000);
+      setTimeout(function () { if (!done && v.readyState < 2) { done = true; s.still = true; s.ready = true; s.el.classList.add("is-still"); res(); } else ok(); }, 12000);
     });
   }
 
@@ -107,11 +134,14 @@
     return fetchBlob(S.film.walk.video, "walk").then(function (src) { return prime(walk, src); });
   }).then(function () {
     start();
-    return fetchBlob(S.film.hang.video, "hang").then(function (src) { return prime(hang, src); });   // Screen 03 loads in the background
+    // later screens load in the background, in viewing order
+    return fetchBlob(S.film.hang.video, "hang").then(function (src) { return prime(hang, src); })
+      .then(function () { if (ABOUT_ON) return (S.film.wall.video ? fetchBlob(S.film.wall.video, "wall") : Promise.resolve(null)).then(function (src) { return prime(wall, src); }); })
+      .then(function () { if (ABOUT_ON) return (S.film.contact.video ? fetchBlob(S.film.contact.video, "contact") : Promise.resolve(null)).then(function (src) { return prime(contact, src); }); });
   });
   setTimeout(start, 30000);
   // iOS: make the scrubbed clips seekable without a user gesture
-  [walk, hang].forEach(function (s) {
+  [walk, hang, wall, contact].forEach(function (s) {
     s.video.addEventListener("loadeddata", function () { var p = s.video.play(); if (p && p.then) p.then(function () { s.video.pause(); }, function () {}); }, { once: true });
   });
 
@@ -188,13 +218,26 @@
                when the print is hanging, the prints become clickable.            */
   var film = $("#film"), theatre = $("[data-theatre]"), workEl = $("[data-work]"), devEl = $("[data-develop]"), hint = $("[data-hint]");
   var F = S.film.flow || {};
-  var vh = 0, walkLen = 0, hangStart = 0, hangLen = 0;
+  var chapterY = {};
+  var vh = 0, walkLen = 0, hangStart = 0, hangLen = 0, wallStart = 0, wallLen = 0, contactStart = 0, contactLen = 0;
   function layout() {
     vh = theatre.clientHeight || window.innerHeight;
     walkLen = Math.round((F.walk || 2.6) * vh);
     hangStart = walkLen;
     hangLen = Math.round((F.hang || 2.8) * vh);
-    film.style.height = (hangStart + hangLen + Math.round((F.endHold || 0.6) * vh) + vh) + "px";
+    wallStart = hangStart + hangLen + Math.round((F.workHold || 0.7) * vh);
+    wallLen = ABOUT_ON ? Math.round((F.wall || 2.6) * vh) : 0;
+    contactStart = wallStart + wallLen + (ABOUT_ON ? Math.round((F.wallHold || 0.8) * vh) : 0);
+    contactLen = ABOUT_ON ? Math.round((F.contact || 2.4) * vh) : 0;
+    film.style.height = (contactStart + contactLen + (ABOUT_ON ? Math.round((F.endHold || 0.6) * vh) : 0) + vh) + "px";
+    chapterY = {
+      intro: 0,
+      develop: Math.round(walkLen * 0.8),                         // the heading is on screen
+      work: hangStart + hangLen,                                   // prints are hanging and clickable
+      about: ABOUT_ON ? wallStart + wallLen : hangStart + hangLen, // the finished wall
+      contact: ABOUT_ON ? contactStart + contactLen : hangStart + hangLen
+    };
+    placeFrames();
     applyFocus(); placeStage();
   }
   function ramp(v, a, b) { return clamp((v - a) / (b - a), 0, 1); }
@@ -206,7 +249,7 @@
     if (s === scene) return;
     if (scene === "intro") intro.video.pause();
     scene = s;
-    intro.el.classList.toggle("is-active", s === "intro"); walk.el.classList.toggle("is-active", s === "walk"); hang.el.classList.toggle("is-active", s === "hang");
+    ALL.forEach(function (x) { x.el.classList.toggle("is-active", s === x.data.__key); });
     if (s === "intro" && intro.ready && intro.video.paused) intro.video.currentTime = Math.max(0, intro.video.duration - 0.05);
   }
   function goToWork(instant) {
@@ -224,7 +267,7 @@
   }
 
   function scrub(s, p) {
-    var v = s.video; if (!s.ready || !v.duration) return;
+    var v = s.video; if (s.still || !s.ready || !v.duration) return;
     var t = p * (v.duration - 0.04);
     if (!v.seeking && Math.abs(v.currentTime - t) > 1 / 90) { try { v.currentTime = t; } catch (e) {} }
   }
@@ -236,7 +279,10 @@
     sy += (y - sy) * k; if (Math.abs(y - sy) < 0.3) sy = y;
     var wp = clamp(sy / walkLen, 0, 1), hp = clamp((sy - hangStart) / hangLen, 0, 1);
 
+    var lp = ABOUT_ON ? clamp((sy - wallStart) / wallLen, 0, 1) : 0, cp = ABOUT_ON ? clamp((sy - contactStart) / contactLen, 0, 1) : 0;
     if (sy < 1.5) setScene("intro");
+    else if (cp > 0 && contact.ready) setScene("contact");
+    else if (lp > 0 && wall.ready) setScene("wall");
     else if (hp > 0 && hang.ready) setScene("hang");
     else setScene("walk");
 
@@ -258,13 +304,140 @@
     devEl.setAttribute("aria-hidden", String(!(wp > dIn[0] && hp < 0.1)));
     walk.el.style.setProperty("--scrim", ramp(wp, 0.25, 0.6).toFixed(3));
 
-    scrub(walk, wp); scrub(hang, hp);
+    scrub(walk, wp); scrub(hang, hp); scrub(wall, lp); scrub(contact, cp);
 
-    // Screen 03: prints become clickable once the film shows them hanging
+    // Screen 03: prints become clickable once the film shows them hanging (until the next move starts)
     setWork(scene === "hang" && hp >= 0.985);
+
+    // Screen 04 (About): the photos develop on the pinned prints, then the story card arrives
+    var leave = 1 - smooth(ramp(cp, 0, 0.06));
+    var dev = smooth(ramp(lp, 0.9, 1)) * leave;
+    wallPhotos.forEach(function (im, i) {
+      var k = smooth(ramp(lp, 0.88 + i * 0.015, 0.97 + i * 0.006)) * leave;
+      im.style.opacity = k.toFixed(3);
+      im.style.filter = "sepia(" + (1 - k * 0.75).toFixed(2) + ") contrast(" + (0.6 + k * 0.45).toFixed(2) + ") brightness(" + (1.25 - k * 0.27).toFixed(2) + ")";
+    });
+    showAb("wall", wall.ready ? dev : 0);
+    storyEl.classList.toggle("is-on", wall.ready && lp >= 0.97 && cp < 0.02);
+    // Screen 05 (Contact): the sign appears once the sheet is held up, then the message card
+    var co = contact.ready ? smooth(ramp(cp, 0.84, 0.97)) : 0;
+    showAb("contact", co);
+    contactEl.classList.toggle("is-live", co > 0.6);
+    blends(lp, cp);
+    updateTimeline();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  /* ---------- 6b. Screens 04–05: About me ----------
+     Overlays live in "frames": boxes that mirror exactly where the 1280×720 video frame
+     is drawn (object-fit: cover + focus), so text and photos sit on the paper in the film. */
+  var AM = S.aboutMe;
+  function coverRect(focus) {
+    var W = theatre.clientWidth, H = theatre.clientHeight, sc = Math.max(W / 1280, H / 720);
+    var f = focus.split(" "), dw = 1280 * sc, dh = 720 * sc;
+    return { x: (W - dw) * parseFloat(f[0]) / 100, y: (H - dh) * parseFloat(f[1]) / 100, s: sc };
+  }
+  function placeFrames() {
+    $$("[data-fx]").forEach(function (fx) {
+      var data = fx.getAttribute("data-fx") === "contact" ? S.film.contact : S.film.wall;
+      var r = coverRect(data.focus[mobileMQ.matches ? "mobile" : "desktop"]);
+      fx.style.transform = "translate(" + r.x.toFixed(1) + "px," + r.y.toFixed(1) + "px) scale(" + r.s.toFixed(4) + ")";
+    });
+  }
+  // perspective: map a w×h box onto four corners (homography → matrix3d)
+  function solve8(A, b) {
+    for (var i = 0; i < 8; i++) {
+      var m = i; for (var r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+      var t = A[i]; A[i] = A[m]; A[m] = t; t = b[i]; b[i] = b[m]; b[m] = t;
+      for (r = i + 1; r < 8; r++) { var f = A[r][i] / A[i][i]; for (var c = i; c < 8; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; }
+    }
+    var x = []; for (i = 7; i >= 0; i--) { var sum = b[i]; for (c = i + 1; c < 8; c++) sum -= A[i][c] * x[c]; x[i] = sum / A[i][i]; } return x;
+  }
+  function quad(w, h, q) {
+    var src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], b = [];
+    for (var i = 0; i < 4; i++) {
+      var X = src[i][0], Y = src[i][1], u = q[i][0], v = q[i][1];
+      A.push([X, Y, 1, 0, 0, 0, -u * X, -u * Y]); b.push(u);
+      A.push([0, 0, 0, X, Y, 1, -v * X, -v * Y]); b.push(v);
+    }
+    var k = solve8(A, b);
+    return "matrix3d(" + [k[0], k[3], 0, k[6], k[1], k[4], 0, k[7], 0, 0, 1, 0, k[2], k[5], 0, 1].map(function (n) { return +n.toFixed(6); }).join(",") + ")";
+  }
+  function shrink(q, k) {
+    var cx = 0, cy = 0; q.forEach(function (p) { cx += p[0] / 4; cy += p[1] / 4; });
+    return q.map(function (p) { return [p[0] + (cx - p[0]) * k, p[1] + (cy - p[1]) * k]; });
+  }
+
+  // Screen 05 — written on the sheet you hold up
+  var CN = AM.contact, sign = $("[data-sign]");
+  sign.innerHTML = '<span class="sign__kicker">' + esc(CN.kicker) + '</span><span class="sign__line">' + esc(CN.line) + '</span><span class="sign__title">' + esc(CN.title) + "</span>";
+  sign.style.transform = quad(440, 330, shrink(CN.sheet, 0.05));
+  var contactEl = $('[data-ab="contact"]');
+
+  // Screen 04 — the wall
+  var Wd = AM.wall, wallFx = $('[data-fx="wall"]'), wallPhotos = [];
+  Wd.photos.forEach(function (ph) {
+    var im = new Image(); im.className = "wall__photo"; im.alt = ph.alt; im.decoding = "async"; im.loading = "lazy"; im.src = ph.src;
+    im.style.transform = quad(400, 300, shrink(ph.q, 0.045));
+    wallFx.appendChild(im); wallPhotos.push(im);
+  });
+  wallFx.insertAdjacentHTML("beforeend", '<div class="wall__tint"></div>' +
+    '<svg class="wall__pins" viewBox="0 0 1280 720" aria-hidden="true"><defs><radialGradient id="pinG" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".35" stop-color="#e01b12"/><stop offset="1" stop-color="#6d0805"/></radialGradient>' +
+    '<filter id="pinS"><feDropShadow dx="2" dy="4" stdDeviation="2.5" flood-opacity=".6"/></filter></defs>' +
+    Wd.pins.map(function (p) { return '<g filter="url(#pinS)"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="10" fill="url(#pinG)"/><ellipse cx="' + (p[0] - 3) + '" cy="' + (p[1] - 4) + '" rx="3" ry="2" fill="#fff" opacity=".6"/></g>'; }).join("") + "</svg>" +
+    '<div class="wall__label" style="left:' + Wd.labelAt[0] + "px;top:" + Wd.labelAt[1] + 'px">' + esc(Wd.label) + "</div>");
+  var storyEl = $("[data-story]");
+  storyEl.innerHTML = '<p class="eyebrow">' + esc(Wd.eyebrow) + '</p><h2 id="ab-wall-title">' + esc(Wd.title) + "</h2><p>" + esc(Wd.text) + '</p><ul class="story__chips">' +
+    Wd.chips.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + '</ul><dl class="story__stats">' +
+    Wd.stats.map(function (st) { return "<div><dt>" + esc(st[0]) + "</dt><dd>" + esc(st[1]) + "</dd></div>"; }).join("") + "</dl>";
+
+  var abEls = {}; $$("[data-ab]").forEach(function (el) { abEls[el.getAttribute("data-ab")] = el; });
+  function showAb(key, o) {
+    var el = abEls[key]; if (!el) return;
+    el.style.opacity = o.toFixed(3); el.style.visibility = o > 0.01 ? "visible" : "hidden";
+    el.setAttribute("aria-hidden", String(o < 0.5));
+  }
+  // The wall and contact clips open on a different spot, so each dissolves in from the previous screen.
+  function blends(lp, cp) {
+    if (!ABOUT_ON) return;
+    var b = S.film.blend || 0;
+    [[hang, wall, lp], [wall, contact, cp]].forEach(function (x) {
+      var prev = x[0], cur = x[1], k = b ? smooth(ramp(x[2], 0, b)) : 1;
+      if (scene === cur.data.__key && k < 1) {
+        prev.blending = true; prev.el.classList.add("is-active"); prev.el.style.opacity = (1 - k).toFixed(3); prev.el.style.zIndex = 2;
+      } else if (prev.blending) {
+        prev.blending = false; prev.el.style.opacity = ""; prev.el.style.zIndex = "";
+        if (scene !== prev.data.__key) prev.el.classList.remove("is-active");
+      }
+    });
+  }
+
+
+  /* ---------- 6c. Timeline navigation ---------- */
+  var TL = (S.timeline || []).filter(function (c) { return ABOUT_ON || (c.at !== "about"); });
+  var tlList = $("[data-tl-list]"), tlFill = $("[data-tl-fill]"), tlNav = $("[data-timeline]");
+  tlList.innerHTML = TL.map(function (c, i) {
+    return '<li><button type="button" data-tl="' + i + '"><b>' + String(i + 1).padStart(2, "0") + "</b><span>" + esc(c.label) + "</span></button></li>";
+  }).join("");
+  var tlBtns = $$("[data-tl]"), tlActive = -1;
+  tlBtns.forEach(function (b, i) {
+    b.addEventListener("click", function () {
+      if (lbOpen) closeLB();
+      window.scrollTo({ top: film.offsetTop + (chapterY[TL[i].at] || 0), behavior: reduced ? "auto" : "smooth" });
+    });
+  });
+  function updateTimeline() {
+    var ys = TL.map(function (c) { return chapterY[c.at] || 0; }), i = 0;
+    for (var k = 0; k < ys.length; k++) if (sy >= ys[k] - vh * 0.25) i = k;
+    var f = i >= ys.length - 1 ? 1 : clamp((sy - ys[i]) / Math.max(1, ys[i + 1] - ys[i]), 0, 1);
+    tlFill.style.transform = "scaleX(" + ((i + f) / Math.max(1, ys.length - 1)).toFixed(4) + ")";
+    if (i !== tlActive) {
+      tlActive = i;
+      tlBtns.forEach(function (b, k) { b.classList.toggle("is-active", k === i); b.classList.toggle("is-past", k < i); if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    }
+    tlNav.classList.toggle("is-hidden", window.scrollY > film.offsetTop + film.offsetHeight - vh * 0.6);
+  }
 
   /* ---------- 7. Screen 02: clickable prints ---------- */
   var stage = $("[data-stage]"), svg = $("[data-prints]"), tagsEl = $("[data-tags]"), sheet = $("[data-sheet]");
@@ -434,7 +607,34 @@
     else closeLB(true);
   });
 
+  /* ---------- 8b. Contact form (FormSubmit, AJAX) ---------- */
+  var form = $("[data-contact-form]"), statusEl = $("[data-form-status]");
+  function fieldErr(el, msg) { var e = el.parentNode.querySelector(".pf-err"); e.textContent = msg || ""; el.setAttribute("aria-invalid", msg ? "true" : "false"); return !msg; }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = form.name, m = form.email, t = form.message, ok = true;
+    ok = fieldErr(n, n.value.trim() ? "" : "Please add your name.") && ok;
+    ok = fieldErr(m, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.value.trim()) ? "" : "Please add a valid email.") && ok;
+    ok = fieldErr(t, t.value.trim().length > 4 ? "" : "Please write a short message.") && ok;
+    if (!ok) { var bad = form.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
+    if (form._honey.value) return;
+    var btn = form.querySelector("button"); btn.disabled = true; btn.textContent = "Sending…"; statusEl.textContent = "";
+    fetch(CS.formEndpoint, {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ name: n.value.trim(), email: m.value.trim(), message: t.value.trim(), _subject: "Portfolio enquiry from " + n.value.trim(), _template: "table", _captcha: "false" })
+    }).then(function (r) { return r.json().then(function (j) { if (!r.ok || String(j.success) === "false") throw new Error(j.message || r.status); }); })
+      .then(function () { form.reset(); form.classList.add("is-sent"); statusEl.textContent = "Thanks — your message is on its way. I'll get back to you soon."; sfx("shutter"); })
+      .catch(function () { statusEl.innerHTML = 'Something went wrong. Please email me at <a href="mailto:' + esc(S.contact.email) + '">' + esc(S.contact.email) + "</a>."; })
+      .then(function () { btn.disabled = false; btn.textContent = "Send message"; });
+  });
+  ["input", "blur"].forEach(function (ev) { form.addEventListener(ev, function (e) { if (e.target.getAttribute("aria-invalid") === "true") fieldErr(e.target, ""); }, true); });
+
   /* ---------- 9. Wiring ---------- */
+  function goToContact() {
+    var top = film.offsetTop + (ABOUT_ON ? contactStart + contactLen : hangStart + hangLen);
+    window.scrollTo({ top: top, behavior: reduced ? "auto" : "smooth" });
+  }
+  $("[data-lets-talk]").addEventListener("click", function (e) { e.preventDefault(); goToContact(); });
   $("[data-brand]").addEventListener("click", function (e) {
     e.preventDefault(); if (lbOpen) closeLB();
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });

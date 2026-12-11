@@ -20,7 +20,14 @@ window.SITE = {
     whatsapp: "https://wa.me/971566649673",
     cv: "assets/cv/Seyed_Ismail_Senior_Product_Designer_CV.pdf"
   },
-  letsTalk: "mailto:sismail77@gmail.com?subject=Let%E2%80%99s%20talk",
+  letsTalk: "#contact",
+
+  /* Contact — the last section. Messages are delivered by FormSubmit to contact.email. */
+  contactSection: {
+    eyebrow: "Let's capture the next one",
+    title: "Contact",
+    formEndpoint: "https://formsubmit.co/ajax/sismail77@gmail.com"
+  },
 
   /* ---------------------------------------------------------------------
      THE FILM
@@ -37,18 +44,68 @@ window.SITE = {
     walk:  { video: "assets/video/01b-walk.mp4", poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
     hang:  { video: "assets/video/02-hang.mp4", poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
              frame: { width: 1280, height: 720 } },
+    /* About + Contact — two more scrubbed clips after the prints.
+       aboutOn: true once assets/video/03-wall.mp4 and 04-contact.mp4 are in place. */
+    aboutOn: true,
+    // video: null shows the still frame until the clip is added (then use "assets/video/03-wall.mp4")
+    wall:    { video: null,    poster: "assets/video/03-wall.jpg",    focus: { desktop: "50% 50%", mobile: "28% 50%" } },
+    // video: null shows the still frame until the clip is added (then use "assets/video/04-contact.mp4")
+    contact: { video: null, poster: "assets/video/04-contact.jpg", focus: { desktop: "42% 50%", mobile: "50% 50%" } },
+    blend: 0.12,       // these clips open on a different spot, so each dissolves in from the previous one
     flickerEvery: 3,   // seconds between safelight flickers on Screen 01
     /* The flow follows the scroll at a steady pace — lengths are in screen heights. */
     flow: {
       walk: 2.6,              // Screen 02: walk to the tray and develop the print
       hang: 2.8,              // Screen 03: hang the print on the line
-      endHold: 0.6,           // rest at the end so the prints can be clicked
+      workHold: 0.7,          // rest on the hanging prints so they can be clicked
+      wall: 2.6,              // Screen 04 (About): pinning photos to the wall
+      wallHold: 0.8,          // rest on the wall to read the story
+      contact: 2.4,           // Screen 05 (Contact): you face the camera holding the sheet
+      endHold: 0.6,           // rest on Contact
       heroGone: 0.22,         // hero has fully faded by this point of the walk
       headingIn: [0.42, 0.62],// Screen 02 heading fades in over this part of the walk
       headingOut: 0.14,       // ...and fades out over the first part of the hanging
       smoothing: 0.085        // how softly the film glides after the scroll (lower = softer)
     }
   },
+
+  /* Screens 04–05 — About + Contact. Frame positions are pixels in the 1280×720 video frame. */
+  aboutMe: {
+    contact: {                                  // Screen 05 — written on the sheet you hold up
+      kicker: "Let's capture",
+      line: "the next one",
+      title: "Contact",
+      sheet: [[418, 377], [858, 380], [855, 708], [415, 706]]
+    },
+    wall: {                                     // Screen 04 — photo wall + story card
+      label: "About",
+      eyebrow: "About me",
+      title: "The story so far",
+      text: "A product designer who thinks like a photographer: every idea starts as a blank sheet, and I develop it layer by layer through research, testing and craft, from Dubai's ride-hailing to real-estate platforms.",
+      chips: ["Photography", "Cricket", "UI/UX", "Prototyping", "AI & motion"],
+      stats: [["10+", "Years in product design"], ["15+", "Years in IT"], ["100+", "Users in research"]],
+      // photos: src + the four corners of the pinned print they sit on (drawn in this order)
+      photos: [
+        { src: "assets/about/seyed-print.webp", alt: "Seyed holding a developed print in the darkroom", q: [[434, 252], [574, 256], [572, 466], [396, 466]] },
+        { src: "assets/about/cricket.webp", alt: "Cricket bat and ball at sunset", q: [[118, 182], [420, 216], [396, 416], [96, 376]] },
+        { src: "assets/about/seyed-portrait.webp", alt: "Portrait of Seyed Ismail", q: [[584, 40], [780, 82], [742, 284], [530, 280]] },
+        { src: "assets/about/desert.webp", alt: "Traveller on desert dunes at sunset", q: [[608, 298], [890, 330], [868, 528], [582, 494]] },
+        { src: "assets/about/workspace.webp", alt: "Wireframe sketches, film camera and coffee on a desk", q: [[58, 476], [350, 382], [414, 578], [114, 676]] },
+        { src: "assets/about/seyed-darkroom.webp", alt: "Seyed switching on the darkroom safelight", q: [[412, 490], [704, 482], [712, 668], [414, 694]] }
+      ],
+      pins: [[274, 190], [480, 243], [683, 55], [756, 308], [215, 422], [556, 476]],
+      labelAt: [150, 54]
+    }
+  },
+
+  /* Timeline navigation at the bottom of the screen — label + the moment it jumps to. */
+  timeline: [
+    { label: "Intro", at: "intro" },
+    { label: "Develop", at: "develop" },
+    { label: "Work", at: "work" },
+    { label: "About", at: "about" },
+    { label: "Contact", at: "contact" }
+  ],
 
   /* Screen 02 */
   develop: {
