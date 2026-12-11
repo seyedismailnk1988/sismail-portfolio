@@ -423,6 +423,31 @@
     nextSoft = now + (SF[0] + Math.random() * (SF[1] - SF[0])) * 1000;
   }
 
+  /* ---------- 6b-3. Section jumps: a darkroom curtain instead of racing through the film ----------
+     The curtain closes, the page jumps straight to the section (videos seek while hidden),
+     then the curtain lifts on the finished frame. */
+  var curtain = $("[data-curtain]"), jumping = false;
+  function jumpTo(top, done) {
+    top = Math.max(0, Math.round(top));
+    if (reduced || Math.abs(window.scrollY - top) < 4) {
+      window.scrollTo(0, top); sy = top - film.offsetTop; if (done) done(); return;
+    }
+    if (jumping) return; jumping = true;
+    curtain.classList.add("is-on"); doc.classList.add("is-jumping"); sfx("shutter");
+    setTimeout(function () {
+      window.scrollTo({ top: top, behavior: "instant" });
+      sy = top - film.offsetTop;                      // no glide: land exactly on the frame
+      var waited = 0;
+      (function reveal() {
+        waited += 50;
+        var busy = ALL.some(function (x) { return x.video.seeking; });
+        if (waited < 160 || (busy && waited < 900)) { setTimeout(reveal, 50); return; }
+        curtain.classList.remove("is-on"); doc.classList.remove("is-jumping");
+        setTimeout(function () { jumping = false; if (done) done(); }, 520);
+      })();
+    }, 420);
+  }
+
   /* ---------- 6c. Timeline navigation ---------- */
   var TL = (S.timeline || []).filter(function (c) { return ABOUT_ON || (c.at !== "about"); });
   var tlList = $("[data-tl-list]"), tlFill = $("[data-tl-fill]"), tlNav = $("[data-timeline]");
@@ -433,7 +458,7 @@
   tlBtns.forEach(function (b, i) {
     b.addEventListener("click", function () {
       if (lbOpen) closeLB();
-      window.scrollTo({ top: film.offsetTop + (chapterY[TL[i].at] || 0), behavior: reduced ? "auto" : "smooth" });
+      jumpTo(film.offsetTop + (chapterY[TL[i].at] || 0));
     });
   });
   function updateTimeline() {
@@ -641,14 +666,14 @@
   /* ---------- 9. Wiring ---------- */
   function goToContact() {
     var top = mobileMQ.matches ? formMobile.parentNode.offsetTop - 12 : film.offsetTop + (ABOUT_ON ? contactStart + contactLen : hangStart + hangLen);
-    window.scrollTo({ top: top, behavior: reduced ? "auto" : "smooth" });
+    jumpTo(top);
   }
   $("[data-lets-talk]").addEventListener("click", function (e) { e.preventDefault(); goToContact(); });
   $("[data-brand]").addEventListener("click", function (e) {
     e.preventDefault(); if (lbOpen) closeLB();
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    jumpTo(0);
   });
-  $(".skip").addEventListener("click", function (e) { e.preventDefault(); goToWork(); setTimeout(function () { var c = $("[data-chip]"); if (c) c.focus({ preventScroll: true }); }, reduced ? 50 : 900); });
+  $(".skip").addEventListener("click", function (e) { e.preventDefault(); jumpTo(film.offsetTop + hangStart + hangLen, function () { var c = $("[data-chip]"); if (c) c.focus({ preventScroll: true }); }); });
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", function () { layout(); onScroll(); });
   if (mobileMQ.addEventListener) mobileMQ.addEventListener("change", function () { placeForm(); layout(); });
