@@ -104,6 +104,8 @@ html.is-jumping .theatre { filter: blur(6px) brightness(.6); transform: scale(1.
 .screen.is-still video { display: none; }
 .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity 0.8s var(--ease); }
 .screen--intro::after { background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
+/* the walk opens on the intro's last frame: it carries the intro's shading while the hero is on screen */
+.screen--walk::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--intro-scrim, 0); background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
 .screen--walk::after { background: linear-gradient(90deg, rgba(5, 2, 2, 0.8) 0%, rgba(5, 2, 2, 0.35) 28%, transparent 46%), linear-gradient(0deg, rgba(5, 2, 2, 0.55), transparent 26%); opacity: var(--scrim, 0); }
 .screen--hang::after { background: linear-gradient(180deg, rgba(5, 2, 2, 0.55), transparent 24%), linear-gradient(0deg, rgba(5, 2, 2, 0.6), transparent 26%); }
 
@@ -367,6 +369,7 @@ body.is-loading .timeline { opacity: 0; }
 /* ---------- Phones (portrait) ---------- */
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .screen--intro::after { background: linear-gradient(180deg, transparent 30%, rgba(5, 2, 2, 0.6) 52%, rgba(5, 2, 2, 0.92) 78%); }
+  .screen--walk::before { background: linear-gradient(180deg, transparent 30%, rgba(5, 2, 2, 0.6) 52%, rgba(5, 2, 2, 0.92) 78%); }
   .screen--walk::after { background: linear-gradient(180deg, rgba(5, 2, 2, 0.86) 0%, rgba(5, 2, 2, 0.35) 30%, transparent 46%, rgba(5, 2, 2, 0.8) 78%); }
   .hero { top: auto; bottom: clamp(88px, 13vh, 124px); left: var(--gutter); right: var(--gutter); width: auto; transform: none; }
   .hero__name { font-size: clamp(2.5rem, 12vw, 4rem); }
