@@ -74,20 +74,124 @@
   function makeScreen(key, data) {
     var el = document.createElement("div");
     el.className = "screen screen--" + key;
-    el.innerHTML = '<img alt="" src="' + data.poster + '"><video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>';
+    var seq = !!data.frames;
+    el.innerHTML = '<img alt="" src="' + data.poster + '">' + (seq ? '<canvas aria-hidden="true"></canvas>' : '<video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>');
     screensEl.appendChild(el);
     data.__key = key;
-    return { el: el, video: el.querySelector("video"), img: el.querySelector("img"), data: data, ready: false };
+    var s = { el: el, video: el.querySelector("video"), canvas: el.querySelector("canvas"), img: el.querySelector("img"), data: data, ready: false };
+    if (seq) s.seq = makeSeq(s);
+    return s;
+  }
+
+  /* ---------- 2a. Frame sequences: scroll-scrubbed clips are drawn from still frames on a canvas.
+     Seeking a <video> backwards and forwards stalls on many devices (most of all Safari/iOS), so the
+     scrubbed clips ship as numbered WebP frames. Frames download coarse-to-fine (every 8th first),
+     only the frames around the current position are kept decoded, and fractional positions are
+     cross-faded between neighbouring frames, so the motion stays continuous at any scroll speed. */
+  var SMALL = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 760;
+  function makeSeq(s) {
+    var d = s.data.frames, n = d.count, dir = d.dir + "/" + (SMALL ? "m" : "d") + "/";
+    var ctx = s.canvas.getContext("2d", { alpha: false });
+    var q = { n: n, blobs: new Array(n), bmp: new Array(n), pend: new Array(n), got: 0, target: 0, active: false,
+              focus: "50% 50%", drawn: -1, w: 0, h: 0, dirty: true, decoding: 0 };
+    function url(i) { return dir + String(i).padStart(3, "0") + ".webp" + (d.v ? "?v=" + d.v : ""); }
+    // download order: 0, last, then every 8th, 4th, 2nd, 1st
+    q.order = function () {
+      var seen = {}, out = [];
+      function add(i) { if (i >= 0 && i < n && !seen[i]) { seen[i] = 1; out.push(i); } }
+      add(0); add(n - 1);
+      [8, 4, 2, 1].forEach(function (st) { for (var i = 0; i < n; i += st) add(i); });
+      return out;
+    };
+    q.load = function (onProgress) {
+      var list = q.order(), next = 0, live = 0, failed = 0;
+      return new Promise(function (res) {
+        function pump() {
+          while (live < 6 && next < list.length) {
+            (function (i) {
+              live++;
+              fetch(url(i)).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+                q.blobs[i] = b; q.got++;
+              }, function () { failed++; }).then(function () {
+                live--; onProgress((q.got + failed) / n); q.dirty = true;
+                if (!s.ready && q.got >= Math.min(n, Math.ceil(n / 4)) && q.blobs[0] && q.blobs[n - 1]) { s.ready = true; s.el.classList.add("is-ready"); }
+                if (next >= list.length && live === 0) res(); else pump();
+              });
+            })(list[next++]);
+          }
+        }
+        pump();
+      });
+    };
+    function decode(i) {
+      if (q.bmp[i] || q.pend[i] || !q.blobs[i]) return;
+      q.pend[i] = true; q.decoding++;
+      var done = function (b) { q.pend[i] = false; q.decoding--; if (b) { q.bmp[i] = b; q.dirty = true; } };
+      if (window.createImageBitmap) {
+        createImageBitmap(q.blobs[i]).then(done, function () { done(null); });
+      } else {
+        var im = new Image(), u = URL.createObjectURL(q.blobs[i]);
+        im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(function () { done(im); }, function () { done(im); }); };
+        im.onerror = function () { done(null); }; im.src = u;
+      }
+    }
+    // keep a window of decoded frames around the play head; free the rest
+    q.keep = function () {
+      var c = Math.round(q.target), w = q.active ? (SMALL ? 7 : 9) : (q.soon ? 6 : 2), ahead = q.active ? w + 8 : w, i, k;
+      var fw = q.dirn >= 0 ? ahead : w, bw = q.dirn >= 0 ? w : ahead;
+      decode(c); decode(Math.min(n - 1, c + 1));
+      for (k = 1; k <= Math.max(fw, bw) && q.decoding < 8; k++) { if (k <= fw) decode(c + k); if (k <= bw) decode(c - k); }
+      for (i = 0; i < n; i++) {
+        if (q.bmp[i] && (i - c > fw + 3 || c - i > bw + 3)) { if (q.bmp[i].close) q.bmp[i].close(); q.bmp[i] = null; }
+      }
+    };
+    function nearest(i) {
+      if (q.bmp[i]) return i;
+      for (var k = 1; k < n; k++) { if (q.bmp[i - k]) return i - k; if (q.bmp[i + k]) return i + k; }
+      return -1;
+    }
+    q.size = function () {
+      var r = Math.min(window.devicePixelRatio || 1, SMALL ? 2 : 1.5);
+      var w = Math.round(s.el.clientWidth * r), h = Math.round(s.el.clientHeight * r);
+      if (w && h && (w !== q.w || h !== q.h)) { q.w = s.canvas.width = w; q.h = s.canvas.height = h; q.dirty = true; }
+    };
+    q.setFocus = function (f) { if (f !== q.focus) { q.focus = f; q.dirty = true; } };
+    q.busy = function () { var a = Math.floor(q.target); return !!(q.blobs[a] && !q.bmp[a]); };
+    function blit(b, alpha) {
+      var iw = b.width, ih = b.height, sc = Math.max(q.w / iw, q.h / ih), dw = iw * sc, dh = ih * sc, f = q.focus.split(" ");
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(b, (q.w - dw) * parseFloat(f[0]) / 100, (q.h - dh) * parseFloat(f[1]) / 100, dw, dh);
+    }
+    q.dirn = 1;
+    q.set = function (p, active, soon) {
+      var t = Math.max(0, Math.min(n - 1, p * (n - 1)));
+      if (Math.abs(t - q.target) > 0.01) q.dirn = t > q.target ? 1 : -1;
+      q.target = t; q.active = active; q.soon = !!soon;
+      q.keep();
+      if (!active && !s.blending) return;
+      if (!q.w) q.size();
+      var a = Math.floor(q.target), t = q.target - a, key = q.target.toFixed(3);
+      if (!q.dirty && key === q.drawn) return;
+      var i0 = nearest(a); if (i0 < 0) return;
+      blit(q.bmp[i0], 1);
+      // cross-fade into the next frame for in-between positions (only when both are exact)
+      if (i0 === a && t > 0.02 && a + 1 < n && q.bmp[a + 1]) blit(q.bmp[a + 1], t);
+      ctx.globalAlpha = 1;
+      q.drawn = (i0 === a) ? key : ""; q.dirty = false; q.miss = Math.abs(i0 - a);
+    };
+    return q;
   }
   var intro = makeScreen("intro", S.film.intro), walk = makeScreen("walk", S.film.walk), hang = makeScreen("hang", S.film.hang);
   var ABOUT_ON = !!S.film.aboutOn;
   var wall = makeScreen("wall", S.film.wall), contact = makeScreen("contact", S.film.contact);
   var ALL = [intro, walk, hang, wall, contact];
+  if (/[?&]debug\b/.test(location.search)) window.__film = { walk: walk, hang: hang, wall: wall, contact: contact };
   function applyFocus() {
     walkFocusNow = "";
     ALL.forEach(function (s) {
       var f = s.data.focus[mobileMQ.matches ? "mobile" : "desktop"];
-      s.video.style.objectPosition = f; s.img.style.objectPosition = f;
+      if (s.seq) { s.seq.setFocus(f); s.seq.size(); } else s.video.style.objectPosition = f;
+      s.img.style.objectPosition = f;
     });
   }
   applyFocus();
@@ -257,20 +361,21 @@
       if (i > -1) { goToWork(true); setTimeout(function () { openLB(i, null, true); }, 400); }
     }
   }
-  fetchBlob(S.film.intro.video, "intro").then(function (src) { return prime(intro, src); }).then(function () {
-    return fetchBlob(S.film.walk.video, "walk").then(function (src) { return prime(walk, src); });
-  }).then(function () {
+  function loadClip(s, key) {
+    if (s.seq) return s.seq.load(function (f) { progress[key] = f; showPct(); }).then(function () {
+      if (!s.seq.got) { s.still = true; s.ready = true; s.el.classList.add("is-still"); }
+      else if (!s.ready) { s.ready = true; s.el.classList.add("is-ready"); }
+    });
+    return (s.data.video ? fetchBlob(s.data.video, key) : Promise.resolve(null)).then(function (src) { return prime(s, src); });
+  }
+  loadClip(intro, "intro").then(function () { return loadClip(walk, "walk"); }).then(function () {
     start();
     // later screens load in the background, in viewing order
-    return fetchBlob(S.film.hang.video, "hang").then(function (src) { return prime(hang, src); })
-      .then(function () { if (ABOUT_ON) return (S.film.wall.video ? fetchBlob(S.film.wall.video, "wall") : Promise.resolve(null)).then(function (src) { return prime(wall, src); }); })
-      .then(function () { if (ABOUT_ON) return (S.film.contact.video ? fetchBlob(S.film.contact.video, "contact") : Promise.resolve(null)).then(function (src) { return prime(contact, src); }); });
+    return loadClip(hang, "hang")
+      .then(function () { if (ABOUT_ON) return loadClip(wall, "wall"); })
+      .then(function () { if (ABOUT_ON) return loadClip(contact, "contact"); });
   });
   setTimeout(start, 30000);
-  // iOS: make the scrubbed clips seekable without a user gesture
-  [walk, hang, wall, contact].forEach(function (s) {
-    s.video.addEventListener("loadeddata", function () { var p = s.video.play(); if (p && p.then) p.then(function () { s.video.pause(); }, function () {}); }, { once: true });
-  });
 
   /* ---------- 4. Sound: procedural room tone, lamp clicks, shutter ---------- */
   var audio = null, soundOn = false, soundBtn = $("[data-sound]");
@@ -395,7 +500,8 @@
     $$("[data-print], [data-sheet] button").forEach(function (el) { el.setAttribute("tabindex", on ? "0" : "-1"); });
   }
 
-  function scrub(s, p) {
+  function scrub(s, p, soon) {
+    if (s.seq) { if (!s.still) s.seq.set(p, scene === s.data.__key, soon); return; }
     var v = s.video; if (s.still || !s.ready || !v.duration) return;
     var t = p * (v.duration - 0.04);
     if (!v.seeking && Math.abs(v.currentTime - t) > 1 / 90) { try { v.currentTime = t; } catch (e) {} }
@@ -437,9 +543,10 @@
     var fm = mobileMQ.matches ? "mobile" : "desktop", fi = S.film.intro.focus[fm].split(" "), fw = S.film.walk.focus[fm].split(" ");
     var fk = smooth(ramp(wp, 0, 0.35)), fx = parseFloat(fi[0]) + (parseFloat(fw[0]) - parseFloat(fi[0])) * fk, fy = parseFloat(fi[1]) + (parseFloat(fw[1]) - parseFloat(fi[1])) * fk;
     var fpos = fx.toFixed(2) + "% " + fy.toFixed(2) + "%";
-    if (fpos !== walkFocusNow) { walkFocusNow = fpos; walk.video.style.objectPosition = fpos; walk.img.style.objectPosition = fpos; }
+    if (fpos !== walkFocusNow) { walkFocusNow = fpos; if (walk.seq) walk.seq.setFocus(fpos); else walk.video.style.objectPosition = fpos; walk.img.style.objectPosition = fpos; }
 
-    scrub(walk, wp); scrub(hang, hp); scrub(wall, lp); scrub(contact, cp);
+    // the clip next in line keeps a few more frames ready, so entering it never waits on a decode
+    scrub(walk, wp, sy < walkLen * 0.3); scrub(hang, hp, wp > 0.7); scrub(wall, lp, hp > 0.8); scrub(contact, cp, lp > 0.8);
 
     // Screen 03: prints become clickable once the film shows them hanging (until the next move starts)
     setWork(scene === "hang" && hp >= 0.985);
@@ -564,7 +671,7 @@
       var waited = 0;
       (function reveal() {
         waited += 50;
-        var busy = ALL.some(function (x) { return x.video.seeking; });
+        var busy = ALL.some(function (x) { return x.seq ? x.seq.busy() : x.video.seeking; });
         if (waited < 160 || (busy && waited < 900)) { setTimeout(reveal, 50); return; }
         curtain.classList.remove("is-on"); doc.classList.remove("is-jumping");
         setTimeout(function () { jumping = false; if (done) done(); }, 520);
