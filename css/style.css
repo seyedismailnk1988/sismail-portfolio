@@ -116,10 +116,10 @@ html.is-swapping .screen, html.is-swapping .screen canvas, html.is-swapping .scr
 .screen canvas { object-fit: fill; }
 .screen.is-ready video, .screen.is-ready.has-frame canvas { opacity: 1; }
 .screen.is-still video, .screen.is-still canvas { display: none; }
-.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity 0.8s var(--ease); }
+.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; will-change: opacity; transition: opacity 0.8s var(--ease); }
 .screen--intro::after { background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
 /* the walk opens on the intro's last frame: it carries the intro's shading while the hero is on screen */
-.screen--walk::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: var(--intro-scrim, 0); background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
+.screen--walk::before { content: ""; position: absolute; inset: 0; z-index: 1; will-change: opacity; pointer-events: none; opacity: var(--intro-scrim, 0); background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
 .screen--walk::after { background: linear-gradient(90deg, rgba(5, 2, 2, 0.8) 0%, rgba(5, 2, 2, 0.35) 28%, transparent 46%), linear-gradient(0deg, rgba(5, 2, 2, 0.55), transparent 26%); opacity: var(--scrim, 0); }
 .screen--hang::after { background: linear-gradient(180deg, rgba(5, 2, 2, 0.55), transparent 24%), linear-gradient(0deg, rgba(5, 2, 2, 0.6), transparent 26%); }
 
@@ -419,3 +419,8 @@ body.is-loading .timeline { opacity: 0; }
   .flash { display: none; }
   .hint i, .tag b, .work__hint::before { animation: none; }
 }
+
+/* Low-power mode: drop full-screen blend and blur effects (they are re-composited every frame) */
+html.is-lite .grain { display: none; }
+html.is-lite .timeline, html.is-lite .pill--ghost, html.is-lite .story { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.is-lite .timeline { background: rgba(10, 4, 3, .82); }

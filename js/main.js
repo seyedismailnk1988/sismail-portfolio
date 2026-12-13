@@ -89,12 +89,18 @@
      only the frames around the current position are kept decoded, and fractional positions are
      cross-faded between neighbouring frames, so the motion stays continuous at any scroll speed. */
   var SMALL = Math.min(window.innerWidth, window.innerHeight) < 700 || window.innerWidth < 760;
+  /* Low-power machines (older laptops, 4 or fewer threads): lighter frames, fewer parallel decodes, no
+     in-between blending and no full-screen blend/blur effects. ?lite forces it on, ?full forces it off. */
+  var LITE = /[?&]lite\b/.test(location.search) || (!/[?&]full\b/.test(location.search) && (navigator.hardwareConcurrency || 8) <= 4);
+  if (LITE) { SMALL = true; doc.classList.add("is-lite"); }
+  var DECODES = LITE ? 2 : Math.max(3, Math.min(8, (navigator.hardwareConcurrency || 4) - 1));
   function makeSeq(s) {
-    var d = s.data.frames, n = d.count, dir = d.dir + "/" + (SMALL ? "m" : "d") + "/";
+    // light mode: every 2nd frame of the full clip (same length and content, half the decoding)
+    var d = s.data.frames, st = LITE ? 2 : 1, n = Math.ceil(d.count / st), dir = d.dir + "/" + (SMALL ? "m" : "d") + "/";
     var ctx = s.canvas.getContext("2d", { alpha: false });
     var q = { n: n, blobs: new Array(n), bmp: new Array(n), pend: new Array(n), got: 0, target: 0, active: false,
               focus: "50% 50%", drawn: -1, w: 0, h: 0, dirty: true, decoding: 0 };
-    function url(i) { return dir + String(i).padStart(3, "0") + ".webp" + (d.v ? "?v=" + d.v : ""); }
+    function url(i) { var f = (i === n - 1) ? d.count - 1 : i * st; return dir + String(f).padStart(3, "0") + ".webp" + (d.v ? "?v=" + d.v : ""); }
     // download order: 0, last, then every 8th, 4th, 2nd, 1st
     q.order = function () {
       var seen = {}, out = [];
@@ -139,8 +145,10 @@
     q.keep = function () {
       var c = Math.round(q.target), w = q.active ? (SMALL ? 10 : 14) : (q.soon ? 8 : 2), ahead = q.active ? w + 16 : w, i, k;
       var fw = q.dirn >= 0 ? ahead : w, bw = q.dirn >= 0 ? w : ahead;
-      decode(c); decode(Math.min(n - 1, c + 1));
-      for (k = 1; k <= Math.max(fw, bw) && q.decoding < 10; k++) { if (k <= fw) decode(c + k); if (k <= bw) decode(c - k); }
+      if (q.decoding < DECODES) decode(c); if (q.decoding < DECODES) decode(Math.min(n - 1, c + 1));
+      // every 2nd frame first (keeps pace with fast scrolling), then fill in the in-between frames
+      for (var pass = 0; pass < 2; pass++)
+        for (k = pass ? 1 : 2; k <= Math.max(fw, bw) && q.decoding < DECODES; k += 2) { if (k <= fw) decode(c + k * q.dirn); if (k <= bw) decode(c - k * q.dirn); }
       for (i = 0; i < n; i++) {
         if (q.bmp[i] && (i - c > fw + 3 || c - i > bw + 3) && !(q.pin >= 0 && Math.abs(i - q.pin) <= 2)) { if (q.bmp[i].close) q.bmp[i].close(); q.bmp[i] = null; }
       }
@@ -150,10 +158,13 @@
       for (var k = 1; k < n; k++) { if (q.bmp[i - k]) return i - k; if (q.bmp[i + k]) return i + k; }
       return -1;
     }
+    // canvas resolution: never more pixels than the frame itself has on screen (less to draw and to upload)
+    var IW = SMALL ? 960 : 1280, IH = SMALL ? 540 : 720;
     q.size = function () {
-      var r = Math.min(window.devicePixelRatio || 1, SMALL ? 2 : 1.5);
-      var w = Math.round(s.el.clientWidth * r), h = Math.round(s.el.clientHeight * r);
-      if (w && h && (w !== q.w || h !== q.h)) { q.w = s.canvas.width = w; q.h = s.canvas.height = h; q.dirty = true; }
+      var cw = s.el.clientWidth, ch = s.el.clientHeight; if (!cw || !ch) return;
+      var sc = Math.max(cw / IW, ch / IH), r = Math.min(window.devicePixelRatio || 1, 1 / sc);
+      var w = Math.round(cw * r), h = Math.round(ch * r);
+      if (w !== q.w || h !== q.h) { q.w = s.canvas.width = w; q.h = s.canvas.height = h; q.dirty = true; }
     };
     q.setFocus = function (f) { if (f !== q.focus) { q.focus = f; q.dirty = true; } };
     q.busy = function () { var a = Math.floor(q.target); return !!(q.blobs[a] && !q.bmp[a]) || (q.active && !q.shown); };
@@ -173,12 +184,12 @@
       q.keep();
       if (!active && !s.blending && q.shown) return;   // (every canvas is painted once up front, so no screen is ever empty)
       if (!q.w) q.size();
-      var a = Math.floor(q.target), t = q.target - a, key = q.target.toFixed(3);
+      var a = LITE ? Math.round(q.target) : Math.floor(q.target), t = q.target - a, key = LITE ? String(a) : q.target.toFixed(3);
       if (!q.dirty && key === q.drawn) return;
       var i0 = nearest(a); if (i0 < 0) return;
       blit(q.bmp[i0], 1);
       // cross-fade into the next frame for in-between positions (only when both are exact)
-      if (i0 === a && t > 0.02 && a + 1 < n && q.bmp[a + 1]) blit(q.bmp[a + 1], t);
+      if (!LITE && i0 === a && t > 0.02 && a + 1 < n && q.bmp[a + 1]) blit(q.bmp[a + 1], t);
       ctx.globalAlpha = 1;
       q.drawn = (i0 === a) ? key : ""; q.dirty = false; q.miss = Math.abs(i0 - a);
       if (!q.shown) { q.shown = true; s.el.classList.add("has-frame"); }
