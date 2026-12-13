@@ -78,23 +78,32 @@ html:not(.on-first) .chrome__actions { opacity: 0; transform: translateY(-10px);
 .grain { position: fixed; inset: 0; z-index: 55; pointer-events: none; opacity: 0.08; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 
-/* ---------- Section jump (timeline clicks): "develop" glare ----------
-   The click flashes a warm, overexposed glare over the frame at once; the page jumps to the section
-   hidden inside that glare, then the glare clears as the new section develops to full density while
-   a sheen of developer slides across. Only opacity/transform animate, so it never repaints the page. */
-.curtain { position: fixed; inset: 0; z-index: 57; pointer-events: none; opacity: 0;
-  background: radial-gradient(120% 95% at 50% 42%, #fff7f0 0%, #f6e2d4 45%, #e2bba6 100%); will-change: opacity; }
-html.is-flashing .curtain { opacity: .84; transition: opacity .18s cubic-bezier(.2, .7, .3, 1); }
-html.is-developing .curtain { animation: glare-out 1.4s cubic-bezier(.3, .1, .2, 1) both; }
-@keyframes glare-out { 0% { opacity: .84; } 30% { opacity: .55; } 65% { opacity: .18; } 100% { opacity: 0; } }
+/* ---------- Section jump (timeline clicks): glare sweep ----------
+   A streak of warm glare crosses the screen left to right; the new section is wiped in right behind it
+   (View Transitions: the old screen is a live snapshot, the new one is clipped by a moving diagonal edge). */
+.glare { position: fixed; top: -25vh; left: 0; z-index: 59; width: 34vw; min-width: 220px; height: 150vh; pointer-events: none; opacity: 0;
+  transform: translateX(-60vw) skewX(var(--glare-skew, -11deg));
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 90, 40, .10) 18%, rgba(255, 170, 120, .38) 36%, rgba(255, 244, 232, .92) 50%, rgba(255, 170, 120, .38) 64%, rgba(255, 90, 40, .10) 82%, transparent 100%);
+  filter: blur(10px); will-change: transform, opacity; }
+html.vt-jump .glare { view-transition-name: glare; }
+html.is-glaring .glare { animation: glare-sweep 1.05s cubic-bezier(.65, 0, .35, 1) both; }
+/* the streak's centre rides the wipe edge (edge at mid-height goes from -9vw to 111vw) */
+@keyframes glare-sweep {
+  0%   { opacity: 0; transform: translateX(calc(-9vw - 50%)) skewX(var(--glare-skew, -11deg)); }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { opacity: 0; transform: translateX(calc(111vw - 50%)) skewX(var(--glare-skew, -11deg)); }
+}
 html.is-swapping .screen, html.is-swapping .screen canvas, html.is-swapping .screen video { transition: none !important; }
-.curtain::after { content: ""; position: absolute; inset: -30% -60%; opacity: 0; will-change: transform;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 150, 100, .25) 47%, rgba(255, 255, 255, .45) 50%, rgba(255, 150, 100, .25) 53%, transparent 62%); }
-.sheen { position: fixed; inset: 0; z-index: 58; pointer-events: none; overflow: hidden; }
-.sheen::after { content: ""; position: absolute; inset: -30% -60%; opacity: 0; will-change: transform, opacity;
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 170, 120, .12) 47%, rgba(255, 230, 200, .2) 50%, rgba(255, 170, 120, .12) 53%, transparent 62%); }
-html.is-sheen .sheen::after { animation: developer-sheen 1.5s cubic-bezier(.45, 0, .25, 1) both; }
-@keyframes developer-sheen { 0% { opacity: 1; transform: translateX(-55%); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(55%); } }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: glare-wipe 1.05s cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes glare-wipe {
+  from { clip-path: polygon(0 0, 0% 0, -18% 100%, 0 100%); }
+  to   { clip-path: polygon(0 0, 118% 0, 100% 100%, 0 100%); }
+}
+::view-transition-group(glare), ::view-transition-old(glare), ::view-transition-new(glare) { animation: none; }
+::view-transition-old(glare) { display: none; }
 
 /* ---------- The film ---------- */
 .film { position: relative; height: 300vh; }
@@ -404,7 +413,7 @@ body.is-loading .timeline { opacity: 0; }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  html.is-developing .curtain, html.is-sheen .sheen::after { animation: none; }
+  .glare { display: none; }
   .line, .work__hint, .tag, .sheet button { transition: none !important; filter: none !important; }
   .lb.is-developing .lb__content { animation: none; }
   .flash { display: none; }
