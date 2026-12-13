@@ -514,7 +514,7 @@
     return { walk: clamp(y / walkLen, 0, 1), hang: clamp((y - hangStart) / hangLen, 0, 1),
              wall: ABOUT_ON ? clamp((y - wallStart) / wallLen, 0, 1) : 0, contact: ABOUT_ON ? clamp((y - contactStart) / contactLen, 0, 1) : 0 };
   }
-  function frame(now) {
+  function update(now) {
     var dt = Math.min(64, now - (lastT || now)); lastT = now;
     var y = filmY();
     // ease the scroll value: a steady glide that follows the page without lagging far behind
@@ -570,8 +570,8 @@
     blends(lp, cp);
     updateTimeline();
     softFlicker(now, (scene === "hang" && hp >= 0.97) ? hang : (scene === "contact" && cp >= 0.8) ? contact : null);
-    requestAnimationFrame(frame);
   }
+  function frame(now) { update(now); requestAnimationFrame(frame); }
   requestAnimationFrame(frame);
 
   /* ---------- 6b. Screens 04–05: About me ----------
@@ -662,41 +662,61 @@
     nextSoft = now + (SF[0] + Math.random() * (SF[1] - SF[0])) * 1000;
   }
 
-  /* ---------- 6b-3. Section jumps: a "develop" flash instead of racing through the film ----------
-     The click blows the frame out to a pale print, the page jumps to the section inside that flash,
-     and the new section develops up to full density. */
-  var jumping = false, devTimer = 0, sheenTimer = 0;
+  /* ---------- 6b-3. Section jumps (timeline clicks): a glare sweeps across and wipes in the section ----------
+     A bright streak of safelight glare crosses the screen; the chosen section is revealed right behind
+     it while the current one stays in front of it. Uses the browser's View Transitions (a live snapshot
+     of the old screen, so nothing ever goes blank); older browsers get the streak with the swap hidden
+     at its brightest point. */
+  var jumping = false, glareEl = $("[data-glare]");
+  function glareAngle() {
+    // the wipe edge leans 18% of the width over the full height; tilt the streak to match
+    var W = window.innerWidth, H = window.innerHeight;
+    doc.style.setProperty("--glare-skew", (-Math.atan(0.18 * W / H) * 180 / Math.PI).toFixed(2) + "deg");
+  }
   function jumpTo(top, done) {
     top = Math.max(0, Math.round(top));
     if (reduced || Math.abs(window.scrollY - top) < 4) {
       window.scrollTo(0, top); sy = top - film.offsetTop; if (done) done(); return;
     }
     if (jumping) return; jumping = true;
-    clearTimeout(devTimer); clearTimeout(sheenTimer);
-    // 1. flash: the current frame blows out to a pale print, immediately (same frame as the click)
-    doc.classList.remove("is-developing", "is-sheen"); void film.offsetWidth;
-    doc.classList.add("is-flashing", "is-sheen"); sfx("shutter");
+    sfx("shutter"); glareAngle();
     var pa = progAt(top - film.offsetTop);
     [walk, hang, wall, contact].forEach(function (x) { if (x.seq) x.seq.warm(pa[x.data.__key]); });
-    sheenTimer = setTimeout(function () { doc.classList.remove("is-sheen"); }, 1600);
-    setTimeout(function () {
-      // 2. swap sections while the frame is washed out (no cross-fade, no glide)
-      doc.classList.add("is-swapping");
-      window.scrollTo({ top: top, behavior: "instant" });
-      sy = top - film.offsetTop;
-      var waited = 0;
-      (function ready() {
-        waited += 30;
-        var busy = ALL.some(function (x) { return x.seq ? x.seq.busy() : x.video.seeking; });
-        if (waited < 60 || (busy && waited < 600)) { setTimeout(ready, 30); return; }
-        // 3. develop: from the pale flash up to full density
-        doc.classList.add("is-developing"); doc.classList.remove("is-flashing");
-        requestAnimationFrame(function () { doc.classList.remove("is-swapping"); });
-        [walk, hang, wall, contact].forEach(function (x) { if (x.seq) x.seq.unpin(); });
-        setTimeout(function () { jumping = false; if (done) done(); }, 500);
-        devTimer = setTimeout(function () { doc.classList.remove("is-developing"); }, 1450);
-      })();
-    }, 200);
+    // move to the section and wait (briefly) until its frame is decoded and drawn
+    function swap() {
+      return new Promise(function (res) {
+        doc.classList.add("is-swapping");
+        window.scrollTo({ top: top, behavior: "instant" });
+        sy = top - film.offsetTop; update(performance.now());
+        var waited = 0;
+        (function ready() {
+          update(performance.now());
+          var busy = ALL.some(function (x) { return x.seq ? x.seq.busy() : x.video.seeking; });
+          if (busy && waited < 700) { waited += 25; setTimeout(ready, 25); return; }
+          res();
+        })();
+      });
+    }
+    function finish() {
+      [walk, hang, wall, contact].forEach(function (x) { if (x.seq) x.seq.unpin(); });
+      doc.classList.remove("vt-jump", "is-glaring", "is-swapping");
+      jumping = false; if (done) done();
+    }
+    if (document.startViewTransition) {
+      doc.classList.add("vt-jump");
+      var vt;
+      try { vt = document.startViewTransition(swap); } catch (e) { vt = null; }
+      if (vt) {
+        vt.ready.then(function () { doc.classList.add("is-glaring"); }, function () {});
+        vt.finished.then(finish, finish);
+        return;
+      }
+      doc.classList.remove("vt-jump");
+    }
+    // fallback: the streak sweeps over the live page; the swap happens as it covers the middle
+    void glareEl.offsetWidth; doc.classList.add("is-glaring");
+    setTimeout(function () { swap().then(function () { requestAnimationFrame(function () { doc.classList.remove("is-swapping"); }); }); }, 430);
+    setTimeout(finish, 1150);
   }
 
   /* ---------- 6c. Timeline navigation ---------- */
