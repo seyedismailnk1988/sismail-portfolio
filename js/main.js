@@ -664,6 +664,7 @@
       window.scrollTo(0, top); sy = top - film.offsetTop; if (done) done(); return;
     }
     if (jumping) return; jumping = true;
+    doc.classList.remove("is-developing");
     curtain.classList.add("is-on"); doc.classList.add("is-jumping"); sfx("shutter");
     setTimeout(function () {
       window.scrollTo({ top: top, behavior: "instant" });
@@ -672,11 +673,14 @@
       (function reveal() {
         waited += 50;
         var busy = ALL.some(function (x) { return x.seq ? x.seq.busy() : x.video.seeking; });
-        if (waited < 160 || (busy && waited < 900)) { setTimeout(reveal, 50); return; }
-        curtain.classList.remove("is-on"); doc.classList.remove("is-jumping");
-        setTimeout(function () { jumping = false; if (done) done(); }, 520);
+        if (waited < 350 || (busy && waited < 1000)) { setTimeout(reveal, 50); return; }
+        // the print develops: start pale under the lifting safelight, come up to full density
+        doc.classList.remove("is-jumping"); doc.classList.remove("is-developing"); void film.offsetWidth;
+        doc.classList.add("is-developing"); curtain.classList.remove("is-on");
+        setTimeout(function () { jumping = false; if (done) done(); }, 700);
+        setTimeout(function () { doc.classList.remove("is-developing"); }, 1650);
       })();
-    }, 420);
+    }, 520);
   }
 
   /* ---------- 6c. Timeline navigation ---------- */
