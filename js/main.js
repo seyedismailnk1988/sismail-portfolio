@@ -137,10 +137,10 @@
     }
     // keep a window of decoded frames around the play head; free the rest
     q.keep = function () {
-      var c = Math.round(q.target), w = q.active ? (SMALL ? 7 : 9) : (q.soon ? 6 : 2), ahead = q.active ? w + 8 : w, i, k;
+      var c = Math.round(q.target), w = q.active ? (SMALL ? 10 : 14) : (q.soon ? 8 : 2), ahead = q.active ? w + 16 : w, i, k;
       var fw = q.dirn >= 0 ? ahead : w, bw = q.dirn >= 0 ? w : ahead;
       decode(c); decode(Math.min(n - 1, c + 1));
-      for (k = 1; k <= Math.max(fw, bw) && q.decoding < 8; k++) { if (k <= fw) decode(c + k); if (k <= bw) decode(c - k); }
+      for (k = 1; k <= Math.max(fw, bw) && q.decoding < 10; k++) { if (k <= fw) decode(c + k); if (k <= bw) decode(c - k); }
       for (i = 0; i < n; i++) {
         if (q.bmp[i] && (i - c > fw + 3 || c - i > bw + 3) && !(q.pin >= 0 && Math.abs(i - q.pin) <= 2)) { if (q.bmp[i].close) q.bmp[i].close(); q.bmp[i] = null; }
       }

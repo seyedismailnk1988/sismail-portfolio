@@ -43,16 +43,16 @@ window.SITE = {
   film: {
     intro: { video: "assets/video/01-light.mp4", poster: "assets/video/01-light.jpg", focus: { desktop: "30% 50%", mobile: "27% 50%" },
              lampSwitches: [0.19, 0.40, 0.44, 0.47, 0.51, 0.58] },
-    walk:  { video: "assets/video/01b-walk.mp4", frames: { dir: "assets/frames/walk", count: 96, v: 1 }, poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
-    hang:  { video: "assets/video/02-hang.mp4", frames: { dir: "assets/frames/hang", count: 76, v: 1 }, poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
+    walk:  { video: "assets/video/01b-walk.mp4", frames: { dir: "assets/frames/walk", count: 190, v: 2 }, poster: "assets/video/01b-walk.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" } },
+    hang:  { video: "assets/video/02-hang.mp4", frames: { dir: "assets/frames/hang", count: 190, v: 2 }, poster: "assets/video/02-hang.jpg", focus: { desktop: "50% 50%", mobile: "50% 50%" },
              frame: { width: 1280, height: 720 } },
     /* About + Contact — two more scrubbed clips after the prints.
        aboutOn: true once assets/video/03-wall-v2.mp4 and 04-contact.mp4 are in place. */
     aboutOn: true,
     // the wall clip has the photos, pins and ABOUT label in it from the first frame.
-    wall:    { video: "assets/video/03-wall-v2.mp4", frames: { dir: "assets/frames/wall", count: 49, v: 1 },    poster: "assets/video/03-wall-v2.jpg",    focus: { desktop: "50% 50%", mobile: "12% 50%" } },
+    wall:    { video: "assets/video/03-wall-v2.mp4", frames: { dir: "assets/frames/wall", count: 192, v: 2 },    poster: "assets/video/03-wall-v2.jpg",    focus: { desktop: "50% 50%", mobile: "12% 50%" } },
     // the contact clip has "Let's capture the next one / Contact" printed on the sheet in the video itself
-    contact: { video: "assets/video/04-contact-v2.mp4", frames: { dir: "assets/frames/contact", count: 67, v: 1 }, poster: "assets/video/04-contact-v2.jpg", focus: { desktop: "68% 50%", mobile: "50% 50%" } },
+    contact: { video: "assets/video/04-contact-v2.mp4", frames: { dir: "assets/frames/contact", count: 156, v: 2 }, poster: "assets/video/04-contact-v2.jpg", focus: { desktop: "68% 50%", mobile: "50% 50%" } },
     // these clips open on a different spot, so each dissolves in from the previous screen
     blend: { wall: 0.28, contact: 0.26 },
     flickerEvery: 3,   // seconds between safelight flickers on Screen 01
