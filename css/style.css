@@ -98,10 +98,11 @@ html.is-jumping .theatre { filter: blur(6px) brightness(.6); transform: scale(1.
 .screens { position: absolute; inset: 0; }
 .screen { position: absolute; inset: 0; opacity: 0; transition: opacity 0.25s linear; }
 .screen.is-active { opacity: 1; }
-.screen video, .screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.screen video { opacity: 0; transition: opacity 0.4s ease; }
-.screen.is-ready video { opacity: 1; }
-.screen.is-still video { display: none; }
+.screen video, .screen img, .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.screen video, .screen canvas { opacity: 0; transition: opacity 0.4s ease; }
+.screen canvas { object-fit: fill; }
+.screen.is-ready video, .screen.is-ready canvas { opacity: 1; }
+.screen.is-still video, .screen.is-still canvas { display: none; }
 .screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; transition: opacity 0.8s var(--ease); }
 .screen--intro::after { background: linear-gradient(90deg, transparent 38%, rgba(5, 2, 2, 0.55) 62%, rgba(5, 2, 2, 0.78) 100%), linear-gradient(0deg, rgba(5, 2, 2, 0.5), transparent 30%); }
 /* the walk opens on the intro's last frame: it carries the intro's shading while the hero is on screen */
@@ -114,7 +115,7 @@ html.is-jumping .theatre { filter: blur(6px) brightness(.6); transform: scale(1.
 @keyframes flicker { 0% { filter: none; } 8% { filter: brightness(0.25); } 16% { filter: brightness(1.15); } 26% { filter: brightness(0.45); } 34% { filter: none; } 62% { filter: brightness(0.8); } 70% { filter: none; } 100% { filter: none; } }
 
 /* Soft flicker for Work + Contact — slower and gentler than the hero's */
-.screen.is-soft-flicker video, .screen.is-soft-flicker img { animation: softflicker 1.4s ease-in-out; }
+.screen.is-soft-flicker video, .screen.is-soft-flicker canvas, .screen.is-soft-flicker img { animation: softflicker 1.4s ease-in-out; }
 @keyframes softflicker { 0% { filter: none; } 12% { filter: brightness(.82) saturate(1.05); } 20% { filter: brightness(1.04); } 34% { filter: brightness(.9); } 46% { filter: none; } 70% { filter: brightness(.95); } 100% { filter: none; } }
 
 /* Line-by-line arrival */
