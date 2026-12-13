@@ -142,7 +142,7 @@
       decode(c); decode(Math.min(n - 1, c + 1));
       for (k = 1; k <= Math.max(fw, bw) && q.decoding < 8; k++) { if (k <= fw) decode(c + k); if (k <= bw) decode(c - k); }
       for (i = 0; i < n; i++) {
-        if (q.bmp[i] && (i - c > fw + 3 || c - i > bw + 3)) { if (q.bmp[i].close) q.bmp[i].close(); q.bmp[i] = null; }
+        if (q.bmp[i] && (i - c > fw + 3 || c - i > bw + 3) && !(q.pin >= 0 && Math.abs(i - q.pin) <= 2)) { if (q.bmp[i].close) q.bmp[i].close(); q.bmp[i] = null; }
       }
     };
     function nearest(i) {
@@ -156,19 +156,22 @@
       if (w && h && (w !== q.w || h !== q.h)) { q.w = s.canvas.width = w; q.h = s.canvas.height = h; q.dirty = true; }
     };
     q.setFocus = function (f) { if (f !== q.focus) { q.focus = f; q.dirty = true; } };
-    q.busy = function () { var a = Math.floor(q.target); return !!(q.blobs[a] && !q.bmp[a]); };
+    q.busy = function () { var a = Math.floor(q.target); return !!(q.blobs[a] && !q.bmp[a]) || (q.active && !q.shown); };
     function blit(b, alpha) {
       var iw = b.width, ih = b.height, sc = Math.max(q.w / iw, q.h / ih), dw = iw * sc, dh = ih * sc, f = q.focus.split(" ");
       ctx.globalAlpha = alpha;
       ctx.drawImage(b, (q.w - dw) * parseFloat(f[0]) / 100, (q.h - dh) * parseFloat(f[1]) / 100, dw, dh);
     }
-    q.dirn = 1;
+    q.dirn = 1; q.pin = -1;
+    // a jump is coming: decode the destination frames now, while the flash covers the screen
+    q.warm = function (p) { var c = Math.round(Math.max(0, Math.min(1, p)) * (n - 1)); q.pin = c; decode(c); decode(Math.min(n - 1, c + 1)); decode(Math.max(0, c - 1)); };
+    q.unpin = function () { q.pin = -1; };
     q.set = function (p, active, soon) {
       var t = Math.max(0, Math.min(n - 1, p * (n - 1)));
       if (Math.abs(t - q.target) > 0.01) q.dirn = t > q.target ? 1 : -1;
       q.target = t; q.active = active; q.soon = !!soon;
       q.keep();
-      if (!active && !s.blending) return;
+      if (!active && !s.blending && q.shown) return;   // (every canvas is painted once up front, so no screen is ever empty)
       if (!q.w) q.size();
       var a = Math.floor(q.target), t = q.target - a, key = q.target.toFixed(3);
       if (!q.dirty && key === q.drawn) return;
@@ -178,6 +181,7 @@
       if (i0 === a && t > 0.02 && a + 1 < n && q.bmp[a + 1]) blit(q.bmp[a + 1], t);
       ctx.globalAlpha = 1;
       q.drawn = (i0 === a) ? key : ""; q.dirty = false; q.miss = Math.abs(i0 - a);
+      if (!q.shown) { q.shown = true; s.el.classList.add("has-frame"); }
     };
     return q;
   }
@@ -506,6 +510,10 @@
     var t = p * (v.duration - 0.04);
     if (!v.seeking && Math.abs(v.currentTime - t) > 1 / 90) { try { v.currentTime = t; } catch (e) {} }
   }
+  function progAt(y) {
+    return { walk: clamp(y / walkLen, 0, 1), hang: clamp((y - hangStart) / hangLen, 0, 1),
+             wall: ABOUT_ON ? clamp((y - wallStart) / wallLen, 0, 1) : 0, contact: ABOUT_ON ? clamp((y - contactStart) / contactLen, 0, 1) : 0 };
+  }
   function frame(now) {
     var dt = Math.min(64, now - (lastT || now)); lastT = now;
     var y = filmY();
@@ -654,33 +662,41 @@
     nextSoft = now + (SF[0] + Math.random() * (SF[1] - SF[0])) * 1000;
   }
 
-  /* ---------- 6b-3. Section jumps: a darkroom curtain instead of racing through the film ----------
-     The curtain closes, the page jumps straight to the section (videos seek while hidden),
-     then the curtain lifts on the finished frame. */
-  var curtain = $("[data-curtain]"), jumping = false;
+  /* ---------- 6b-3. Section jumps: a "develop" flash instead of racing through the film ----------
+     The click blows the frame out to a pale print, the page jumps to the section inside that flash,
+     and the new section develops up to full density. */
+  var jumping = false, devTimer = 0, sheenTimer = 0;
   function jumpTo(top, done) {
     top = Math.max(0, Math.round(top));
     if (reduced || Math.abs(window.scrollY - top) < 4) {
       window.scrollTo(0, top); sy = top - film.offsetTop; if (done) done(); return;
     }
     if (jumping) return; jumping = true;
-    doc.classList.remove("is-developing");
-    curtain.classList.add("is-on"); doc.classList.add("is-jumping"); sfx("shutter");
+    clearTimeout(devTimer); clearTimeout(sheenTimer);
+    // 1. flash: the current frame blows out to a pale print, immediately (same frame as the click)
+    doc.classList.remove("is-developing", "is-sheen"); void film.offsetWidth;
+    doc.classList.add("is-flashing", "is-sheen"); sfx("shutter");
+    var pa = progAt(top - film.offsetTop);
+    [walk, hang, wall, contact].forEach(function (x) { if (x.seq) x.seq.warm(pa[x.data.__key]); });
+    sheenTimer = setTimeout(function () { doc.classList.remove("is-sheen"); }, 1600);
     setTimeout(function () {
+      // 2. swap sections while the frame is washed out (no cross-fade, no glide)
+      doc.classList.add("is-swapping");
       window.scrollTo({ top: top, behavior: "instant" });
-      sy = top - film.offsetTop;                      // no glide: land exactly on the frame
+      sy = top - film.offsetTop;
       var waited = 0;
-      (function reveal() {
-        waited += 50;
+      (function ready() {
+        waited += 30;
         var busy = ALL.some(function (x) { return x.seq ? x.seq.busy() : x.video.seeking; });
-        if (waited < 350 || (busy && waited < 1000)) { setTimeout(reveal, 50); return; }
-        // the print develops: start pale under the lifting safelight, come up to full density
-        doc.classList.remove("is-jumping"); doc.classList.remove("is-developing"); void film.offsetWidth;
-        doc.classList.add("is-developing"); curtain.classList.remove("is-on");
-        setTimeout(function () { jumping = false; if (done) done(); }, 700);
-        setTimeout(function () { doc.classList.remove("is-developing"); }, 1650);
+        if (waited < 60 || (busy && waited < 600)) { setTimeout(ready, 30); return; }
+        // 3. develop: from the pale flash up to full density
+        doc.classList.add("is-developing"); doc.classList.remove("is-flashing");
+        requestAnimationFrame(function () { doc.classList.remove("is-swapping"); });
+        [walk, hang, wall, contact].forEach(function (x) { if (x.seq) x.seq.unpin(); });
+        setTimeout(function () { jumping = false; if (done) done(); }, 500);
+        devTimer = setTimeout(function () { doc.classList.remove("is-developing"); }, 1450);
       })();
-    }, 520);
+    }, 200);
   }
 
   /* ---------- 6c. Timeline navigation ---------- */
